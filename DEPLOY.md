@@ -234,6 +234,7 @@ Admin seed default (constantes en `prisma/seed.ts`): `admin@rocha.com` / `admin1
 
 ### Release (cada PR `development` → `main` con cambios de schema)
 
+- [ ] **Release runbook:** [`docs/release-2026-08-stock-staff.md`](docs/release-2026-08-stock-staff.md) (schema delta, scripts, env, order)
 - [ ] `prisma db push` en Neon **main** (URL Production **direct** `ep-cool-mud…`, **no** local `.env` / `ep-noisy-darkness…`)
 - [ ] `DATABASE_URL=<neon-main-direct> npm run db:check-sync` verde
 - [ ] Checklist del PR template (sección Release) completa
