@@ -135,12 +135,31 @@ export type AdminNewQuoteCustomer = {
   active: boolean;
 };
 
+/** Lines from “Pegar mensaje” waiting for customer pick (or just applied). */
+export type AdminNewQuoteAiLine = {
+  productId: string;
+  code: string;
+  name: string;
+  unitPrice: number;
+  qty: number;
+  orderByUnit: boolean;
+  allowsUnitOrder: boolean;
+};
+
 export type AdminNewQuoteDraft = {
   open: boolean;
   sessionActive: boolean;
   customer: AdminNewQuoteCustomer | null;
   /** Bump to re-focus customer search after confirm-create-new. */
   focusSearchToken: number;
+  /** Bump when AI preload should apply notes / delivery date in QuoteBuilder. */
+  preloadToken: number;
+  preloadNotes: string | null;
+  preloadDeliveryDate: string | null;
+  suggestedProductIds: string[];
+  aiHint: string | null;
+  /** If interpret ran before customer was chosen, apply on next customer select. */
+  pendingAiLines: AdminNewQuoteAiLine[];
 };
 
 export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
@@ -149,6 +168,12 @@ export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
     sessionActive: false,
     customer: null,
     focusSearchToken: 0,
+    preloadToken: 0,
+    preloadNotes: null,
+    preloadDeliveryDate: null,
+    suggestedProductIds: [],
+    aiHint: null,
+    pendingAiLines: [],
   };
 }
 

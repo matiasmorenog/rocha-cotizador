@@ -7,6 +7,7 @@ import {
   CustomerPicker,
   type PickedCustomer,
 } from "@/components/admin/customer-picker";
+import { QuoteFromTextPanel } from "@/components/admin/quote-from-text-panel";
 import { useQuoteDraftStore } from "@/stores/quote-draft-store";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
 
@@ -15,8 +16,10 @@ const QUOTE_CUSTOMER_EXIT_MS = 200;
 
 export function AdminNewQuoteForm({
   orderCutoffHourAr,
+  quoteFromTextEnabled = false,
 }: {
   orderCutoffHourAr: number;
+  quoteFromTextEnabled?: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -24,8 +27,12 @@ export function AdminNewQuoteForm({
   const focusSearchToken = useModalDraftStore(
     (s) => s.adminNewQuote.focusSearchToken,
   );
+  const preloadToken = useModalDraftStore(
+    (s) => s.adminNewQuote.preloadToken,
+  );
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
   const clearDraft = useQuoteDraftStore((s) => s.clear);
+  const addOrUpdate = useQuoteDraftStore((s) => s.addOrUpdate);
 
   const [exiting, setExiting] = useState(false);
   const exitGenRef = useRef(0);
@@ -97,11 +104,25 @@ export function AdminNewQuoteForm({
     focusSearchAfterExitRef.current = false;
     clearDraft();
     setExiting(false);
-    patchAdminNewQuote({ customer: next });
+
+    const pending =
+      useModalDraftStore.getState().adminNewQuote.pendingAiLines;
+    patchAdminNewQuote({ customer: next, pendingAiLines: [] });
+    if (pending.length > 0) {
+      for (const line of pending) {
+        addOrUpdate(line);
+      }
+      patchAdminNewQuote({
+        preloadToken:
+          useModalDraftStore.getState().adminNewQuote.preloadToken + 1,
+        suggestedProductIds: pending.map((l) => l.productId),
+      });
+    }
   }
 
   return (
     <div className="space-y-6">
+      <QuoteFromTextPanel enabled={quoteFromTextEnabled} />
       <CustomerPicker
         value={customer}
         exiting={exiting}
@@ -111,7 +132,7 @@ export function AdminNewQuoteForm({
       />
       {customer ? (
         <QuoteBuilder
-          key={customer.id}
+          key={`${customer.id}:${preloadToken}`}
           customerId={customer.id}
           exiting={exiting}
           onConfirmCreateNew={() => beginCustomerExit({ focusSearch: true })}

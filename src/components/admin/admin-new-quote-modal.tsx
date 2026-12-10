@@ -18,10 +18,12 @@ const TITLE_ID = "admin-new-quote-title";
 
 export function AdminNewQuoteModal({
   orderCutoffHourAr,
+  quoteFromTextEnabled = false,
   /** Hide shell on deep-link page — form renders inline there. */
   suppressShell = false,
 }: {
   orderCutoffHourAr: number;
+  quoteFromTextEnabled?: boolean;
   suppressShell?: boolean;
 }) {
   const open = useModalDraftStore((s) => s.adminNewQuote.open);
@@ -106,7 +108,10 @@ export function AdminNewQuoteModal({
           <Suspense
             fallback={<p className="text-sm text-neutral-500">Cargando…</p>}
           >
-            <AdminNewQuoteForm orderCutoffHourAr={orderCutoffHourAr} />
+            <AdminNewQuoteForm
+              orderCutoffHourAr={orderCutoffHourAr}
+              quoteFromTextEnabled={quoteFromTextEnabled}
+            />
           </Suspense>
           {sessionActive ? (
             <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-200 pt-3">

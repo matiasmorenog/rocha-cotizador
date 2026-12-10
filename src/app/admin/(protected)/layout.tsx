@@ -5,6 +5,7 @@ import { AdminPageSafe } from "@/components/admin/admin-page-safe";
 import { AdminPushSafe } from "@/components/admin/admin-push-safe";
 import { AdminDraftModalsHost } from "@/components/admin/admin-draft-modals-host";
 import { getOrderCutoffHourAr } from "@/lib/business-settings";
+import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
 import type { StaffPermission } from "@/lib/staff-permissions";
 
 export default async function AdminLayout({
@@ -15,6 +16,7 @@ export default async function AdminLayout({
   const session = await requireStaffSession();
   const permissions = (session.user.permissions ?? []) as StaffPermission[];
   const orderCutoffHourAr = await getOrderCutoffHourAr();
+  const quoteFromTextEnabled = isQuoteFromTextEnabled();
 
   return (
     <>
@@ -24,6 +26,7 @@ export default async function AdminLayout({
       <AdminDraftModalsHost
         permissions={permissions}
         orderCutoffHourAr={orderCutoffHourAr}
+        quoteFromTextEnabled={quoteFromTextEnabled}
       />
       <div className="admin-shell">
         <AdminNav

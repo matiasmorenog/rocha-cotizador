@@ -16,6 +16,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
+    "test:quote-from-text": "tsx --tsconfig tsconfig.json --test src/lib/quote-from-text/catalog-match.test.ts && tsx --tsconfig tsconfig.json src/lib/quote-from-text/evals/run-evals.ts",
     "ci:check-admin-chrome": "bash scripts/check-admin-chrome.sh",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
@@ -29,7 +30,9 @@
     "dev:refresh-demo": "SEED_TARGET=development tsx scripts/dev-refresh-demo.ts"
   },
   "dependencies": {
+    "@ai-sdk/gateway": "^4.0.166",
     "@prisma/client": "^6.19.3",
+    "ai": "^7.1.4",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "exceljs": "^4.4.0",
