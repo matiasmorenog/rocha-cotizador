@@ -211,6 +211,9 @@ export async function POST(req: NextRequest) {
           active: matchedCustomer.active,
         }
       : null,
+    suggestedCustomerName: matchedCustomer
+      ? null
+      : extraction.customerName?.trim() || null,
     deliveryDate: extraction.deliveryDate,
     notes: extraction.notes,
     parseNotes: extraction.parseNotes,

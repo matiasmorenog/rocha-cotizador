@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { QuoteFromTextCustomerGate } from "@/components/admin/quote-from-text-customer-gate";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -70,11 +71,11 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
 
       clearDraft();
 
+      // Never stash unitPrice — re-price after customer is known.
       const aiLines = data.lines.map((line) => ({
         productId: line.productId,
         code: line.code,
         name: line.name,
-        unitPrice: line.unitPrice,
         qty: line.qty,
         orderByUnit: line.orderByUnit,
         allowsUnitOrder: line.allowsUnitOrder,
@@ -96,12 +97,33 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
       const token =
         useModalDraftStore.getState().adminNewQuote.preloadToken + 1;
 
+      setUnmatched(data.unmatched ?? []);
+      setParseNotes(data.parseNotes);
+
       if (effectiveCustomer) {
+        // Re-fetch list prices even when API already priced — keeps one path.
         if (nextCustomer) {
           patchAdminNewQuote({ customer: nextCustomer });
         }
+        const priceRes = await fetch(
+          `/api/products/catalog?customerId=${encodeURIComponent(effectiveCustomer.id)}`,
+        );
+        const priceData = (await priceRes.json().catch(() => ({}))) as {
+          unitPrices?: Record<string, number>;
+          error?: string;
+        };
+        if (!priceRes.ok) {
+          setError(
+            priceData.error ??
+              "Ítems detectados, pero no se pudieron cargar precios del cliente",
+          );
+          return;
+        }
+        const unitPrices = priceData.unitPrices ?? {};
         for (const line of aiLines) {
-          addOrUpdate(line);
+          const unitPrice = unitPrices[line.code];
+          if (unitPrice == null || !Number.isFinite(unitPrice)) continue;
+          addOrUpdate({ ...line, unitPrice });
         }
         patchAdminNewQuote({
           preloadToken: token,
@@ -110,9 +132,11 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
           suggestedProductIds: aiLines.map((l) => l.productId),
           aiHint: data.parseNotes,
           pendingAiLines: [],
+          aiCustomerGateOpen: false,
+          pendingCustomerNameHint: null,
         });
-      } else {
-        // No customer yet — stash lines; apply when user picks one.
+      } else if (aiLines.length > 0) {
+        // Force customer pick/create before applying — no basePrice stash.
         patchAdminNewQuote({
           preloadToken: token,
           preloadNotes: data.notes,
@@ -120,16 +144,10 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
           suggestedProductIds: aiLines.map((l) => l.productId),
           aiHint: data.parseNotes,
           pendingAiLines: aiLines,
+          aiCustomerGateOpen: true,
+          pendingCustomerNameHint: data.suggestedCustomerName,
         });
-      }
-
-      setUnmatched(data.unmatched ?? []);
-      setParseNotes(data.parseNotes);
-      if (!effectiveCustomer && aiLines.length > 0) {
-        setError(
-          "Elegí un cliente para aplicar los ítems detectados al formulario.",
-        );
-      } else if (data.lines.length === 0 && (data.unmatched?.length ?? 0) === 0) {
+      } else if ((data.unmatched?.length ?? 0) === 0) {
         setError(
           "No se detectaron ítems. Revisá el mensaje o cargá el pedido a mano.",
         );
@@ -142,88 +160,91 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   }
 
   return (
-    <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <Sparkles
-          className="h-4 w-4 text-[var(--brand-primary)]"
-          aria-hidden
-        />
-        <Label htmlFor="quote-from-text" className="mb-0">
-          Pegar mensaje del cliente
-        </Label>
-      </div>
-      <p className="mb-2 text-xs text-neutral-500">
-        Email o WhatsApp. Se precarga el formulario para que lo revises — no
-        guarda ni envía solo.
-      </p>
-      <textarea
-        id="quote-from-text"
-        rows={4}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        disabled={loading}
-        placeholder={
-          "Ej: Hola, necesito 5 kg de jamón crudo y 2 de queso tybo para mañana. Gracias."
-        }
-        className={cn(
-          "flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:opacity-50",
-          FOCUS_BRAND_BORDER,
-        )}
-      />
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button
-          type="button"
-          variant="secondary"
-          size="sm"
-          onClick={() => void interpret()}
-          disabled={loading || !text.trim()}
-        >
-          {loading ? (
-            <>
-              <Spinner className="mr-2" />
-              Interpretando…
-            </>
-          ) : (
-            "Interpretar y precargar"
+    <>
+      <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4">
+        <div className="mb-2 flex items-center gap-2">
+          <Sparkles
+            className="h-4 w-4 text-[var(--brand-primary)]"
+            aria-hidden
+          />
+          <Label htmlFor="quote-from-text" className="mb-0">
+            Pegar mensaje del cliente
+          </Label>
+        </div>
+        <p className="mb-2 text-xs text-neutral-500">
+          Email o WhatsApp. Se precarga el formulario para que lo revises — no
+          guarda ni envía solo.
+        </p>
+        <textarea
+          id="quote-from-text"
+          rows={4}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          disabled={loading}
+          placeholder={
+            "Ej: Hola, necesito 5 kg de jamón crudo y 2 de queso tybo para mañana. Gracias."
+          }
+          className={cn(
+            "flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:opacity-50",
+            FOCUS_BRAND_BORDER,
           )}
-        </Button>
-        {text.trim() ? (
+        />
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
-            disabled={loading}
-            onClick={() => {
-              setText("");
-              setError(null);
-              setUnmatched([]);
-              setParseNotes(null);
-            }}
+            onClick={() => void interpret()}
+            disabled={loading || !text.trim()}
           >
-            Limpiar texto
+            {loading ? (
+              <>
+                <Spinner className="mr-2" />
+                Interpretando…
+              </>
+            ) : (
+              "Interpretar y precargar"
+            )}
           </Button>
+          {text.trim() ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => {
+                setText("");
+                setError(null);
+                setUnmatched([]);
+                setParseNotes(null);
+              }}
+            >
+              Limpiar texto
+            </Button>
+          ) : null}
+        </div>
+        {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+        {parseNotes ? (
+          <p className="mt-2 text-sm text-amber-800" role="status">
+            {parseNotes}
+          </p>
+        ) : null}
+        {unmatched.length > 0 ? (
+          <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+            <p className="font-medium">Sin match en catálogo (revisá a mano):</p>
+            <ul className="mt-1 list-inside list-disc">
+              {unmatched.map((u, i) => (
+                <li key={`${u.productQuery}-${i}`}>
+                  {u.productQuery}
+                  {u.qty != null ? ` · cant. ${u.qty}` : ""}
+                  {u.reason ? ` — ${u.reason}` : ""}
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
-      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
-      {parseNotes ? (
-        <p className="mt-2 text-sm text-amber-800" role="status">
-          {parseNotes}
-        </p>
-      ) : null}
-      {unmatched.length > 0 ? (
-        <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-          <p className="font-medium">Sin match en catálogo (revisá a mano):</p>
-          <ul className="mt-1 list-inside list-disc">
-            {unmatched.map((u, i) => (
-              <li key={`${u.productQuery}-${i}`}>
-                {u.productQuery}
-                {u.qty != null ? ` · cant. ${u.qty}` : ""}
-                {u.reason ? ` — ${u.reason}` : ""}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
+      <QuoteFromTextCustomerGate />
+    </>
   );
 }

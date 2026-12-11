@@ -135,12 +135,14 @@ export type AdminNewQuoteCustomer = {
   active: boolean;
 };
 
-/** Lines from “Pegar mensaje” waiting for customer pick (or just applied). */
+/**
+ * Lines from “Pegar mensaje” waiting for customer pick.
+ * No unitPrice — re-fetch customer list prices before applying.
+ */
 export type AdminNewQuoteAiLine = {
   productId: string;
   code: string;
   name: string;
-  unitPrice: number;
   qty: number;
   orderByUnit: boolean;
   allowsUnitOrder: boolean;
@@ -160,6 +162,10 @@ export type AdminNewQuoteDraft = {
   aiHint: string | null;
   /** If interpret ran before customer was chosen, apply on next customer select. */
   pendingAiLines: AdminNewQuoteAiLine[];
+  /** Blocking gate: must pick/create customer before applying pending lines. */
+  aiCustomerGateOpen: boolean;
+  /** Prefill for “Nuevo cliente” when text named a shop but no catalog hit. */
+  pendingCustomerNameHint: string | null;
 };
 
 export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
@@ -174,6 +180,8 @@ export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
     suggestedProductIds: [],
     aiHint: null,
     pendingAiLines: [],
+    aiCustomerGateOpen: false,
+    pendingCustomerNameHint: null,
   };
 }
 

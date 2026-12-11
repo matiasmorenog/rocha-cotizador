@@ -110,6 +110,8 @@ export const quoteFromTextCustomerMatchSchema = z.object({
 
 export const quoteFromTextResponseSchema = z.object({
   customer: quoteFromTextCustomerMatchSchema.nullable(),
+  /** Raw name from text when no catalog customer matched — for create prefill. */
+  suggestedCustomerName: z.string().nullable(),
   deliveryDate: z.string().nullable(),
   notes: z.string().nullable(),
   parseNotes: z.string().nullable(),

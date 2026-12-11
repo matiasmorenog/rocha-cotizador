@@ -16,7 +16,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test:quote-from-text": "tsx --tsconfig tsconfig.json --test src/lib/quote-from-text/catalog-match.test.ts && tsx --tsconfig tsconfig.json src/lib/quote-from-text/evals/run-evals.ts",
+    "test:quote-from-text": "tsx --tsconfig tsconfig.json --test src/lib/quote-from-text/catalog-match.test.ts src/lib/quote-from-text/price-pending-lines.test.ts && tsx --tsconfig tsconfig.json src/lib/quote-from-text/evals/run-evals.ts",
     "ci:check-admin-chrome": "bash scripts/check-admin-chrome.sh",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
