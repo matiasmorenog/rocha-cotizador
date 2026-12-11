@@ -27,6 +27,7 @@ import {
   type CustomerModuleFlags,
 } from "@/lib/customer-modules";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
+import { applyPendingAiLinesForCustomer } from "@/lib/quote-from-text/apply-pending-client";
 import { dispatchAdminInAppToast } from "@/lib/push-sw-client";
 import { cn } from "@/lib/utils";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
@@ -182,6 +183,44 @@ export function CustomerAdminCreateModal({
           tone: "success",
         });
       }
+
+      // Quote-from-text gate: apply pending lines with this customer's list prices.
+      const pending =
+        useModalDraftStore.getState().adminNewQuote.pendingAiLines;
+      const created = data.customer as
+        | {
+            id?: string;
+            code?: string;
+            name?: string;
+            nameNote?: string | null;
+            priceListId?: string | null;
+            active?: boolean;
+          }
+        | undefined;
+      if (pending.length > 0 && created?.id) {
+        const listName =
+          priceLists.find((l) => l.id === (created.priceListId ?? priceListId))
+            ?.name ?? null;
+        const applyResult = await applyPendingAiLinesForCustomer({
+          id: created.id,
+          code: String(created.code ?? code),
+          name: String(created.name ?? name),
+          nameNote:
+            created.nameNote === undefined
+              ? nameNote.trim() || null
+              : created.nameNote,
+          priceListName: listName,
+          active: created.active !== false,
+        });
+        if (!applyResult.ok) {
+          dispatchAdminInAppToast({
+            title: "Cliente creado, precios pendientes",
+            body: applyResult.error,
+            tone: "error",
+          });
+        }
+      }
+
       resetFields();
       endSession();
       router.refresh();

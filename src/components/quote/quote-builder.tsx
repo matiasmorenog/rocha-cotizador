@@ -22,6 +22,7 @@ import {
   effectiveUnitPrice,
   useQuoteDraftStore,
 } from "@/stores/quote-draft-store";
+import { useModalDraftStore } from "@/stores/modal-draft-store";
 import {
   ProductPicker,
   type CatalogSearchProduct,
@@ -104,16 +105,37 @@ export function QuoteBuilder({
   const [selected, setSelected] = useState<CatalogSearchProduct | null>(null);
   const [qty, setLocalQty] = useState("1");
   const [orderByUnit, setLocalOrderByUnit] = useState(false);
-  const [notes, setNotes] = useState("");
   const [minDeliveryDate] = useState(() =>
     earliestDeliveryDateYmd(undefined, orderCutoffHourAr),
   );
-  const [deliveryDate, setDeliveryDate] = useState(() =>
-    earliestDeliveryDateYmd(undefined, orderCutoffHourAr),
-  );
+  // Admin AI preload: parent remounts QuoteBuilder when preloadToken bumps.
+  const [notes, setNotes] = useState(() => {
+    if (!customerId) return "";
+    return useModalDraftStore.getState().adminNewQuote.preloadNotes ?? "";
+  });
+  const [deliveryDate, setDeliveryDate] = useState(() => {
+    const min = earliestDeliveryDateYmd(undefined, orderCutoffHourAr);
+    if (!customerId) return min;
+    const raw =
+      useModalDraftStore.getState().adminNewQuote.preloadDeliveryDate?.trim() ??
+      "";
+    const ymd = raw.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+      return ymd < min ? min : ymd;
+    }
+    return min;
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const suggestedProductIds = useModalDraftStore(
+    (s) => s.adminNewQuote.suggestedProductIds,
+  );
+  const suggestedSet = useMemo(
+    () => new Set(suggestedProductIds),
+    [suggestedProductIds],
+  );
 
   // Admin: after customer select + panel enter. Cotizar: product field is main entry.
   // Skip while exiting so “Cambiar cliente” / confirm-new keep customer search focus.
@@ -402,6 +424,9 @@ export function QuoteBuilder({
                       l.orderByUnit
                         ? "border-t border-amber-200 bg-amber-50"
                         : "border-t border-neutral-100",
+                      customerId &&
+                        suggestedSet.has(l.productId) &&
+                        "bg-[var(--brand-primary-soft)] ring-1 ring-inset ring-[var(--brand-primary)]/30",
                     )}
                   >
                     <td className="px-3 py-2 font-mono text-xs">{l.code}</td>

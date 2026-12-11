@@ -135,12 +135,37 @@ export type AdminNewQuoteCustomer = {
   active: boolean;
 };
 
+/**
+ * Lines from “Pegar mensaje” waiting for customer pick.
+ * No unitPrice — re-fetch customer list prices before applying.
+ */
+export type AdminNewQuoteAiLine = {
+  productId: string;
+  code: string;
+  name: string;
+  qty: number;
+  orderByUnit: boolean;
+  allowsUnitOrder: boolean;
+};
+
 export type AdminNewQuoteDraft = {
   open: boolean;
   sessionActive: boolean;
   customer: AdminNewQuoteCustomer | null;
   /** Bump to re-focus customer search after confirm-create-new. */
   focusSearchToken: number;
+  /** Bump when AI preload should apply notes / delivery date in QuoteBuilder. */
+  preloadToken: number;
+  preloadNotes: string | null;
+  preloadDeliveryDate: string | null;
+  suggestedProductIds: string[];
+  aiHint: string | null;
+  /** If interpret ran before customer was chosen, apply on next customer select. */
+  pendingAiLines: AdminNewQuoteAiLine[];
+  /** Blocking gate: must pick/create customer before applying pending lines. */
+  aiCustomerGateOpen: boolean;
+  /** Prefill for “Nuevo cliente” when text named a shop but no catalog hit. */
+  pendingCustomerNameHint: string | null;
 };
 
 export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
@@ -149,6 +174,14 @@ export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
     sessionActive: false,
     customer: null,
     focusSearchToken: 0,
+    preloadToken: 0,
+    preloadNotes: null,
+    preloadDeliveryDate: null,
+    suggestedProductIds: [],
+    aiHint: null,
+    pendingAiLines: [],
+    aiCustomerGateOpen: false,
+    pendingCustomerNameHint: null,
   };
 }
 
