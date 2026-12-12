@@ -2264,14 +2264,13 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   right: 1.25rem;
   bottom: 1.25rem;
   z-index: 60;
-  height: 3.5rem;
+  height: 3.5rem; /* 56px — matches concept sheet FAB */
   width: 3.5rem;
   border-radius: 9999px;
-  border: 2px solid #b74723;
-  background: color-mix(in srgb, var(--background, #fff) 88%, #f3e2c4);
-  box-shadow:
-    0 4px 14px rgb(0 0 0 / 0.14),
-    0 0 0 1px color-mix(in srgb, #b74723 18%, transparent);
+  border: 1px solid color-mix(in srgb, #3d2918 12%, transparent);
+  /* Light mode: cream circle (concept sheet) */
+  background: #f3e2c4;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -2279,9 +2278,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 }
 .rochi-fab:hover {
   transform: translateY(-1px);
-  box-shadow:
-    0 6px 18px rgb(0 0 0 / 0.16),
-    0 0 0 1px color-mix(in srgb, #b74723 28%, transparent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
 }
 .rochi-fab:focus-visible {
   outline: 2px solid #b74723;
@@ -2307,10 +2304,10 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 
 html.admin-sober-dark .rochi-fab,
 .admin-sober-dark .rochi-fab {
-  background: color-mix(in srgb, #202c33 86%, #c4783a);
-  box-shadow:
-    0 4px 14px rgb(0 0 0 / 0.35),
-    0 0 0 1px color-mix(in srgb, #b74723 35%, transparent);
+  /* Dark mode: charcoal circle + thin light stroke (concept sheet) */
+  background: #1a1f24;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
 }
 html.admin-sober-dark .rochi-chat-panel,
 .admin-sober-dark .rochi-chat-panel {
