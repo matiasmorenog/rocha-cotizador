@@ -19,7 +19,7 @@ export function RochiFab({ open, onToggle, className }: RochiFabProps) {
       aria-controls="rochi-chat-title"
       onClick={onToggle}
     >
-      <RochiAvatar state={open ? "talking" : "idle"} size={36} />
+      <RochiAvatar state={open ? "talking" : "idle"} size={44} />
     </button>
   );
 }
