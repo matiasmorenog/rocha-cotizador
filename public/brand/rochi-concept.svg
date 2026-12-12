@@ -1,12 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="220" height="160" viewBox="0 0 110 80" role="img" aria-label="Rochi">
-  <path d="M18 58 C12 46 16 28 30 20 C40 12 48 10 55 10 C62 10 70 12 80 20 C94 28 98 46 92 58 C86 68 74 70 66 64 C60 72 50 72 44 64 C36 70 24 68 18 58 Z" fill="#d4893a" stroke="#6b4228" stroke-width="1.7" stroke-linejoin="round"/>
-  <path d="M36 22 C33 36 33 48 36 62" fill="none" stroke="#6b4228" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>
-  <path d="M46 14 C45 32 45 48 46 68" fill="none" stroke="#6b4228" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>
-  <path d="M64 14 C65 32 65 48 64 68" fill="none" stroke="#6b4228" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>
-  <path d="M74 22 C77 36 77 48 74 62" fill="none" stroke="#6b4228" stroke-width="1.35" stroke-linecap="round" opacity="0.82"/>
-  <path d="M30 26 C40 16 48 14 55 14 C62 14 70 16 80 26" fill="none" stroke="#efc78a" stroke-width="1.45" stroke-linecap="round" opacity="0.9"/>
-  <path d="M44 36 H66 C69.5 36 71 38.2 71 41 V49 C71 53.5 67 55.5 62.5 55.5 H47.5 C43 55.5 39 53.5 39 49 V41 C39 38.2 40.5 36 44 36 Z" fill="#f6e7c9" stroke="#6b4228" stroke-width="1.05" stroke-linejoin="round"/>
-  <circle cx="49" cy="43.5" r="1.25" fill="#2a1c12"/>
-  <circle cx="61" cy="43.5" r="1.25" fill="#2a1c12"/>
-  <path d="M51.5 49.4c0.95 1 5.55 1 6.5 0" fill="none" stroke="#2a1c12" stroke-width="1.15" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="176" viewBox="0 0 128 88" role="img" aria-label="Rochi">
+  <path d="M14 64 C6 52 10 36 24 30 C28 40 30 52 30 62 C26 70 18 70 14 64 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M24 30 C34 16 44 12 52 14 C50 30 50 48 52 68 C46 74 36 72 30 62 C30 52 28 40 24 30 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M52 14 C58 8 70 8 76 14 C78 30 78 48 76 68 C70 76 58 76 52 68 C50 48 50 30 52 14 Z" fill="#f8b860" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M76 14 C84 12 94 16 104 30 C100 40 98 52 98 62 C92 72 82 74 76 68 C78 48 78 30 76 14 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M104 30 C118 36 122 52 114 64 C110 70 102 70 98 62 C98 52 100 40 104 30 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M20 40 C26 34 30 32 34 36" fill="none" stroke="#fcd090" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M18 50 C26 44 32 42 36 46" fill="none" stroke="#fcd090" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 58 C26 54 32 52 36 56" fill="none" stroke="#fcd090" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M94 36 C98 32 102 34 108 40" fill="none" stroke="#fcd090" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M92 46 C98 42 104 44 110 50" fill="none" stroke="#fcd090" stroke-width="2" stroke-linecap="round"/>
+  <path d="M92 56 C98 52 104 54 110 58" fill="none" stroke="#fcd090" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="56" cy="40" rx="3.8" ry="6.2" fill="#2a1c12"/>
+  <ellipse cx="72" cy="40" rx="3.8" ry="6.2" fill="#2a1c12"/>
+  <path d="M56 53c2.6 2.8 13.4 2.8 16 0" fill="none" stroke="#2a1c12" stroke-width="1.9" stroke-linecap="round"/>
 </svg>
