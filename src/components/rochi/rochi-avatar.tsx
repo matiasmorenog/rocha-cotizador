@@ -11,9 +11,18 @@ type RochiAvatarProps = {
   title?: string;
 };
 
+const BODY = "#d4893a";
+const HIGHLIGHT = "#efc78a";
+const STROKE = "#6b4228";
+const FACE = "#f6e7c9";
+const FEATURE = "#2a1c12";
+const ACCENT = "#b74723";
+
 /**
- * Flat geometric medialuna mascot — golden brown body, cream face panel,
- * dark dot eyes, minimal smile. No blush / arms. Accent #b74723 for dots.
+ * Flat geometric medialuna matching approved concept sheet.
+ * Five curved segments, cream face panel (flat/integrated),
+ * tight dark-dot eyes + tiny smile. Thinking dots above crown;
+ * talking = open mouth + accent bubble.
  */
 export function RochiAvatar({
   state = "idle",
@@ -21,15 +30,13 @@ export function RochiAvatar({
   className,
   title = "Rochi",
 }: RochiAvatarProps) {
-  const eyeY = state === "thinking" ? 46 : 50;
-  const eyeOffsetX = state === "thinking" ? 2 : 0;
   const mouthOpen = state === "talking";
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="0 0 64 64"
+      viewBox="0 0 110 80"
       role="img"
       aria-label={title}
       className={cn(
@@ -41,74 +48,146 @@ export function RochiAvatar({
       )}
     >
       <title>{title}</title>
-      {/* Croissant / medialuna body */}
+
+      {/* Outer medialuna — geometric crescent, tips down */}
       <path
-        d="M10 38c2-16 14-28 30-28 10 0 18 5 22 14 2 5 1 12-3 16-6 7-16 10-26 8-12-2-21-6-23-10z"
-        fill="#c4783a"
+        d="M18 58
+           C12 46 16 28 30 20
+           C40 12 48 10 55 10
+           C62 10 70 12 80 20
+           C94 28 98 46 92 58
+           C86 68 74 70 66 64
+           C60 72 50 72 44 64
+           C36 70 24 68 18 58 Z"
+        fill={BODY}
+        stroke={STROKE}
+        strokeWidth="1.7"
+        strokeLinejoin="round"
       />
-      {/* Layer ridges */}
+
+      {/* Five segment folds */}
       <path
-        d="M18 34c6-10 16-16 26-14"
+        d="M36 22 C33 36 33 48 36 62"
         fill="none"
-        stroke="#a35f28"
-        strokeWidth="2"
+        stroke={STROKE}
+        strokeWidth="1.35"
         strokeLinecap="round"
-        opacity="0.55"
+        opacity="0.82"
       />
       <path
-        d="M16 40c8-8 18-12 28-10"
+        d="M46 14 C45 32 45 48 46 68"
         fill="none"
-        stroke="#a35f28"
-        strokeWidth="1.6"
+        stroke={STROKE}
+        strokeWidth="1.35"
         strokeLinecap="round"
-        opacity="0.4"
+        opacity="0.82"
       />
-      {/* Cream face panel */}
-      <ellipse cx="34" cy="40" rx="14" ry="12" fill="#f3e2c4" />
-      {/* Soft inner shade */}
-      <ellipse
-        cx="34"
-        cy="42"
-        rx="11"
-        ry="8"
-        fill="#ead4ad"
-        opacity="0.35"
+      <path
+        d="M64 14 C65 32 65 48 64 68"
+        fill="none"
+        stroke={STROKE}
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        opacity="0.82"
       />
-      {/* Eyes */}
+      <path
+        d="M74 22 C77 36 77 48 74 62"
+        fill="none"
+        stroke={STROKE}
+        strokeWidth="1.35"
+        strokeLinecap="round"
+        opacity="0.82"
+      />
+
+      {/* Highlight sheen */}
+      <path
+        d="M30 26 C40 16 48 14 55 14 C62 14 70 16 80 26"
+        fill="none"
+        stroke={HIGHLIGHT}
+        strokeWidth="1.45"
+        strokeLinecap="round"
+        opacity="0.9"
+      />
+
+      {/*
+        Cream face — wide flat rounded trapezoid in central segment.
+        Thin stroke only; sits flush with pastry (not a heavy window).
+      */}
+      <path
+        d="M44 36
+           H66
+           C69.5 36 71 38.2 71 41
+           V49
+           C71 53.5 67 55.5 62.5 55.5
+           H47.5
+           C43 55.5 39 53.5 39 49
+           V41
+           C39 38.2 40.5 36 44 36 Z"
+        fill={FACE}
+        stroke={STROKE}
+        strokeWidth="1.05"
+        strokeLinejoin="round"
+      />
+
+      {/* Eyes — small, closer together (sober) */}
       <g className="rochi-avatar__eyes">
         <circle
           className="rochi-avatar__eye"
-          cx={28 + eyeOffsetX}
-          cy={eyeY}
-          r="2.1"
-          fill="#2a2118"
+          cx="49"
+          cy="43.5"
+          r="1.25"
+          fill={FEATURE}
         />
         <circle
           className="rochi-avatar__eye"
-          cx={40 + eyeOffsetX}
-          cy={eyeY}
-          r="2.1"
-          fill="#2a2118"
+          cx="61"
+          cy="43.5"
+          r="1.25"
+          fill={FEATURE}
         />
       </g>
-      {/* Mouth */}
+
       {mouthOpen ? (
-        <ellipse cx="34" cy="56" rx="3.2" ry="2.4" fill="#2a2118" />
+        <ellipse cx="55" cy="50.4" rx="1.85" ry="1.4" fill={FEATURE} />
       ) : (
         <path
-          d="M30 55c1.4 2 6.6 2 8 0"
+          d="M51.5 49.4c0.95 1 5.55 1 6.5 0"
           fill="none"
-          stroke="#2a2118"
-          strokeWidth="1.6"
+          stroke={FEATURE}
+          strokeWidth="1.15"
           strokeLinecap="round"
         />
       )}
-      {/* Thinking dots */}
+
+      {/* Thinking: three dark dots above crown (center-right) */}
       {state === "thinking" ? (
-        <g className="rochi-avatar__dots" fill="#b74723">
-          <circle className="rochi-avatar__dot rochi-avatar__dot--1" cx="46" cy="14" r="1.6" />
-          <circle className="rochi-avatar__dot rochi-avatar__dot--2" cx="51" cy="10" r="1.8" />
-          <circle className="rochi-avatar__dot rochi-avatar__dot--3" cx="56" cy="7" r="2" />
+        <g className="rochi-avatar__dots" fill={FEATURE}>
+          <circle
+            className="rochi-avatar__dot rochi-avatar__dot--1"
+            cx="58"
+            cy="5"
+            r="1.35"
+          />
+          <circle
+            className="rochi-avatar__dot rochi-avatar__dot--2"
+            cx="64.5"
+            cy="5"
+            r="1.35"
+          />
+          <circle
+            className="rochi-avatar__dot rochi-avatar__dot--3"
+            cx="71"
+            cy="5"
+            r="1.35"
+          />
+        </g>
+      ) : null}
+
+      {/* Talking: accent bubble above/right of head */}
+      {state === "talking" ? (
+        <g className="rochi-avatar__bubble">
+          <rect x="74" y="3" width="15" height="10" rx="3" fill={ACCENT} />
+          <path d="M78 13 L80.2 16.5 L82.5 13 Z" fill={ACCENT} />
         </g>
       ) : null}
     </svg>
