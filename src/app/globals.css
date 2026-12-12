@@ -2218,3 +2218,113 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .login-shake { animation: none; }
 }
+
+/* ——— Rochi assistant ——— */
+@keyframes rochi-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+@keyframes rochi-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes rochi-dot-pulse {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-1px); }
+}
+@keyframes rochi-panel-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.rochi-avatar--idle .rochi-avatar__eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: rochi-blink 4.5s ease-in-out infinite;
+}
+.rochi-avatar--idle .rochi-avatar__eye:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.rochi-avatar--talking {
+  animation: rochi-bounce 0.7s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--1 {
+  animation: rochi-dot-pulse 1.2s ease-in-out infinite;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--2 {
+  animation: rochi-dot-pulse 1.2s ease-in-out 0.15s infinite;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--3 {
+  animation: rochi-dot-pulse 1.2s ease-in-out 0.3s infinite;
+}
+
+.rochi-fab {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 60;
+  height: 3.5rem; /* 56px — matches concept sheet FAB */
+  width: 3.5rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, #3d2918 12%, transparent);
+  /* Light mode: cream circle (concept sheet) */
+  background: #f3e2c4;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.rochi-fab:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+}
+.rochi-fab:focus-visible {
+  outline: 2px solid #b74723;
+  outline-offset: 3px;
+}
+
+.rochi-chat-panel {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 5.25rem;
+  z-index: 60;
+  width: min(22.5rem, calc(100vw - 1.5rem));
+  height: min(32rem, calc(100vh - 7rem));
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.875rem;
+  border: 1px solid color-mix(in srgb, #b74723 28%, var(--border, #e5e5e5));
+  background: var(--background, #fff);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+  animation: rochi-panel-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.admin-sober-dark .rochi-fab,
+.admin-sober-dark .rochi-fab {
+  /* Dark mode: charcoal circle + thin light stroke (concept sheet) */
+  background: #1a1f24;
+  border: 1.5px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+}
+html.admin-sober-dark .rochi-chat-panel,
+.admin-sober-dark .rochi-chat-panel {
+  background: #1a242b;
+  border-color: color-mix(in srgb, #b74723 40%, #2a3942);
+  color: #e9edef;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rochi-avatar--idle .rochi-avatar__eye,
+  .rochi-avatar--talking,
+  .rochi-avatar--thinking .rochi-avatar__dot--1,
+  .rochi-avatar--thinking .rochi-avatar__dot--2,
+  .rochi-avatar--thinking .rochi-avatar__dot--3,
+  .rochi-chat-panel,
+  .rochi-fab {
+    animation: none !important;
+    transition: none !important;
+  }
+}

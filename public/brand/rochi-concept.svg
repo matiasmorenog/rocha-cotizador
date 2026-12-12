@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="176" viewBox="0 0 128 88" role="img" aria-label="Rochi">
+  <path d="M14 64 C6 52 10 36 24 30 C28 40 30 52 30 62 C26 70 18 70 14 64 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M24 30 C34 16 44 12 52 14 C50 30 50 48 52 68 C46 74 36 72 30 62 C30 52 28 40 24 30 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M52 14 C58 8 70 8 76 14 C78 30 78 48 76 68 C70 76 58 76 52 68 C50 48 50 30 52 14 Z" fill="#f8b860" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M76 14 C84 12 94 16 104 30 C100 40 98 52 98 62 C92 72 82 74 76 68 C78 48 78 30 76 14 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M104 30 C118 36 122 52 114 64 C110 70 102 70 98 62 C98 52 100 40 104 30 Z" fill="#cc7818" stroke="#3c240c" stroke-width="1.9" stroke-linejoin="round"/>
+  <path d="M20 40 C26 34 30 32 34 36" fill="none" stroke="#fcd090" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M18 50 C26 44 32 42 36 46" fill="none" stroke="#fcd090" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 58 C26 54 32 52 36 56" fill="none" stroke="#fcd090" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M94 36 C98 32 102 34 108 40" fill="none" stroke="#fcd090" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M92 46 C98 42 104 44 110 50" fill="none" stroke="#fcd090" stroke-width="2" stroke-linecap="round"/>
+  <path d="M92 56 C98 52 104 54 110 58" fill="none" stroke="#fcd090" stroke-width="1.8" stroke-linecap="round"/>
+  <ellipse cx="56" cy="40" rx="3.8" ry="6.2" fill="#2a1c12"/>
+  <ellipse cx="72" cy="40" rx="3.8" ry="6.2" fill="#2a1c12"/>
+  <path d="M56 53c2.6 2.8 13.4 2.8 16 0" fill="none" stroke="#2a1c12" stroke-width="1.9" stroke-linecap="round"/>
+</svg>

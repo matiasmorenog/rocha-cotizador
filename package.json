@@ -17,6 +17,7 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test:quote-from-text": "tsx --tsconfig tsconfig.json --test src/lib/quote-from-text/catalog-match.test.ts src/lib/quote-from-text/price-pending-lines.test.ts && tsx --tsconfig tsconfig.json src/lib/quote-from-text/evals/run-evals.ts",
+    "test:rochi": "tsx --tsconfig tsconfig.json --test src/lib/rochi/navigate.test.ts src/lib/rochi/search.test.ts",
     "ci:check-admin-chrome": "bash scripts/check-admin-chrome.sh",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
@@ -31,6 +32,7 @@
   },
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.166",
+    "@ai-sdk/react": "^4.0.200",
     "@prisma/client": "^6.19.3",
     "ai": "^7.1.4",
     "bcryptjs": "^3.0.3",
