@@ -71,6 +71,40 @@ async function authorizeStaffUserById(userId: string) {
   };
 }
 
+async function authorizeCustomerById(customerId: string) {
+  const customer = await db.customer.findUnique({
+    where: { id: customerId },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      active: true,
+      mustChangePassword: true,
+      moduleAccess: {
+        where: { enabled: true },
+        select: { module: true },
+      },
+    },
+  });
+  if (!customer?.active) return null;
+
+  const modules = normalizeCustomerModules(
+    customer.moduleAccess.map((r) => r.module),
+  );
+
+  return {
+    id: customer.id,
+    email: null,
+    name: customer.name,
+    role: "CUSTOMER" as const,
+    customerId: customer.id,
+    customerCode: customer.code,
+    mustChangePassword: customer.mustChangePassword,
+    modules,
+    permissions: [],
+  };
+}
+
 async function ensureSuperuserRole(user: {
   id: string;
   email: string;
@@ -355,9 +389,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!ticket) return null;
 
         try {
-          const userId = await consumeSessionTicket(ticket);
-          if (!userId) return null;
-          return authorizeStaffUserById(userId);
+          const consumed = await consumeSessionTicket(ticket);
+          if (!consumed) return null;
+          if (consumed.ownerType === "USER") {
+            return authorizeStaffUserById(consumed.ownerId);
+          }
+          if (consumed.ownerType === "CUSTOMER") {
+            return authorizeCustomerById(consumed.ownerId);
+          }
+          return null;
         } catch (err) {
           console.error("[auth] passkey authorize failed", err);
           return null;

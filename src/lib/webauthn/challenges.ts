@@ -69,13 +69,19 @@ export async function consumeChallenge(opts: {
 }
 
 /** One-time ticket after successful assertion — Credentials provider consumes it. */
-export async function issueSessionTicket(userId: string): Promise<string> {
+export async function issueSessionTicket(opts: {
+  ownerType: PasskeyOwnerType;
+  ownerId: string;
+}): Promise<string> {
   const ticket = randomBytes(32).toString("base64url");
   await db.passkeyChallenge.create({
     data: {
       type: "SESSION_TICKET",
       challenge: ticket,
-      userId,
+      ownerType: opts.ownerType,
+      ownerId: opts.ownerId,
+      // Legacy staff field — keep in sync for USER tickets.
+      userId: opts.ownerType === "USER" ? opts.ownerId : null,
       expiresAt: new Date(Date.now() + SESSION_TICKET_TTL_MS),
     },
   });
@@ -84,17 +90,21 @@ export async function issueSessionTicket(userId: string): Promise<string> {
 
 export async function consumeSessionTicket(
   ticket: string,
-): Promise<string | null> {
+): Promise<{ ownerType: PasskeyOwnerType; ownerId: string } | null> {
   const row = await db.passkeyChallenge.findFirst({
     where: {
       type: "SESSION_TICKET",
       challenge: ticket,
       consumedAt: null,
       expiresAt: { gt: new Date() },
-      userId: { not: null },
     },
   });
-  if (!row?.userId) return null;
+  if (!row) return null;
+
+  const ownerType =
+    row.ownerType ?? (row.userId ? ("USER" as const) : null);
+  const ownerId = row.ownerId ?? row.userId;
+  if (!ownerType || !ownerId) return null;
 
   const updated = await db.passkeyChallenge.updateMany({
     where: { id: row.id, consumedAt: null },
@@ -102,5 +112,5 @@ export async function consumeSessionTicket(
   });
   if (updated.count !== 1) return null;
 
-  return row.userId;
+  return { ownerType, ownerId };
 }

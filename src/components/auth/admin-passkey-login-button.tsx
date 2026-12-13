@@ -2,22 +2,29 @@
 
 import { useState } from "react";
 import { startAuthentication } from "@simplewebauthn/browser";
+import { Fingerprint } from "lucide-react";
 import { signIn } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useLoginShake } from "@/components/auth/login-card";
-import { saveLastAdminEmail } from "@/lib/last-login";
+import { saveLastAdminEmail, saveLastCustomerCode } from "@/lib/last-login";
 
 type Props = {
   callbackUrl: string;
-  /** Remembered / typed email — narrows allowCredentials when present. */
+  /** admin (staff email) | customer (3-digit code) */
+  audience?: "admin" | "customer";
+  /** Remembered / typed admin email — narrows allowCredentials when present. */
   email?: string;
+  /** Remembered / typed customer code — narrows allowCredentials when present. */
+  code?: string;
   onError?: (message: string) => void;
 };
 
 export function AdminPasskeyLoginButton({
   callbackUrl,
+  audience = "admin",
   email,
+  code,
   onError,
 }: Props) {
   const [loading, setLoading] = useState(false);
@@ -37,9 +44,17 @@ export function AdminPasskeyLoginButton({
       const optRes = await fetch("/api/auth/passkey/options", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: email?.trim() ? email.trim() : null,
-        }),
+        body: JSON.stringify(
+          audience === "customer"
+            ? {
+                audience: "customer",
+                code: code?.trim() ? code.trim() : null,
+              }
+            : {
+                audience: "admin",
+                email: email?.trim() ? email.trim() : null,
+              },
+        ),
       });
       if (!optRes.ok) {
         const data = await optRes.json().catch(() => ({}));
@@ -57,7 +72,10 @@ export function AdminPasskeyLoginButton({
       const verifyRes = await fetch("/api/auth/passkey/verify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ response: assertion }),
+        body: JSON.stringify({
+          audience,
+          response: assertion,
+        }),
       });
       if (!verifyRes.ok) {
         const data = await verifyRes.json().catch(() => ({}));
@@ -90,8 +108,11 @@ export function AdminPasskeyLoginButton({
         return;
       }
 
-      if (email?.trim()) {
+      if (audience === "admin" && email?.trim()) {
         saveLastAdminEmail(email.trim());
+      }
+      if (audience === "customer" && code?.trim()) {
+        saveLastCustomerCode(code.trim());
       }
       window.location.assign(callbackUrl);
     } catch (err) {
@@ -122,8 +143,14 @@ export function AdminPasskeyLoginButton({
           Esperando dispositivo…
         </>
       ) : (
-        "Usar huella / Face ID / PIN"
+        <>
+          <Fingerprint className="mr-2 size-4 shrink-0" aria-hidden />
+          Usar huella / Face ID / PIN
+        </>
       )}
     </Button>
   );
 }
+
+/** Alias for customer login screens. */
+export const CustomerPasskeyLoginButton = AdminPasskeyLoginButton;

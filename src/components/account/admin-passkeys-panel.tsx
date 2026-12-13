@@ -34,12 +34,15 @@ type Props = {
   /** When true, hide register CTA (mustChangePassword / seed PIN). */
   registrationBlocked?: boolean;
   registrationBlockedReason?: string;
+  /** Self-manage API root — admin or customer. */
+  apiBase?: "/api/admin/passkeys" | "/api/customer/passkeys";
 };
 
 export function AdminPasskeysPanel({
   initialPasskeys,
   registrationBlocked = false,
   registrationBlockedReason,
+  apiBase = "/api/admin/passkeys",
 }: Props) {
   const router = useRouter();
   const [passkeys, setPasskeys] = useState(initialPasskeys);
@@ -49,7 +52,7 @@ export function AdminPasskeysPanel({
   const [friendlyName, setFriendlyName] = useState("");
 
   async function reloadList() {
-    const res = await fetch("/api/admin/passkeys");
+    const res = await fetch(apiBase);
     if (!res.ok) return;
     const data = (await res.json()) as { passkeys?: AdminPasskeyRow[] };
     setPasskeys(data.passkeys ?? []);
@@ -73,7 +76,7 @@ export function AdminPasskeysPanel({
 
     setBusy(true);
     try {
-      const optRes = await fetch("/api/admin/passkeys/register/options", {
+      const optRes = await fetch(`${apiBase}/register/options`, {
         method: "POST",
       });
       if (!optRes.ok) {
@@ -88,7 +91,7 @@ export function AdminPasskeysPanel({
       const optionsJSON = await optRes.json();
       const attestation = await startRegistration({ optionsJSON });
 
-      const verifyRes = await fetch("/api/admin/passkeys/register/verify", {
+      const verifyRes = await fetch(`${apiBase}/register/verify`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -135,7 +138,7 @@ export function AdminPasskeysPanel({
     }
     setBusy(true);
     try {
-      const res = await fetch(`/api/admin/passkeys/${id}`, { method: "DELETE" });
+      const res = await fetch(`${apiBase}/${id}`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         setError(

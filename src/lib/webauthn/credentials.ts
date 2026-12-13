@@ -2,6 +2,20 @@ import type { AuthenticatorTransportFuture } from "@simplewebauthn/server";
 import type { PasskeyOwnerType, PasskeyCredential } from "@prisma/client";
 import { db } from "@/lib/db";
 
+/** Block register while seed PIN / mustChangePassword still required. */
+export function assertPasskeyRegistrationAllowed(opts: {
+  mustChangePassword?: boolean | null;
+}): { ok: true } | { ok: false; error: string } {
+  if (opts.mustChangePassword) {
+    return {
+      ok: false,
+      error:
+        "Cambiá tu contraseña (PIN inicial) antes de agregar un acceso biométrico.",
+    };
+  }
+  return { ok: true };
+}
+
 export function parseTransports(
   raw: string | null | undefined,
 ): AuthenticatorTransportFuture[] | undefined {
@@ -74,19 +88,16 @@ export async function revokePasskeyForOwner(opts: {
 }
 
 /**
- * FUTURE: staff remote-revoke of customer passkeys (stolen phone).
- * Keep this name stable so admin customer detail can call it without
- * inventing a second delete path.
- *
- * Wire from `/admin/clientes` once CUSTOMER passkeys ship:
- * `await revokeCustomerPasskeysByStaff({ customerId, passkeyId })`
+ * Staff remote-revoke of a customer's passkey (stolen phone / admin clientes).
+ * Customer self-revoke uses `revokePasskeyForOwner` from `/api/customer/passkeys`.
  */
 export async function revokeCustomerPasskeysByStaff(opts: {
   customerId: string;
-  passkeyId?: string;
-}): Promise<never> {
-  void opts;
-  throw new Error(
-    "Customer passkey remote revoke is not implemented yet (admin-only MVP).",
-  );
+  passkeyId: string;
+}): Promise<boolean> {
+  return revokePasskeyForOwner({
+    passkeyId: opts.passkeyId,
+    ownerType: "CUSTOMER",
+    ownerId: opts.customerId,
+  });
 }

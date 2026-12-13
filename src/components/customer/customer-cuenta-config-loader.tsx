@@ -1,15 +1,23 @@
+import { AdminPasskeysPanel } from "@/components/account/admin-passkeys-panel";
 import { CustomerChangePasswordForm } from "@/components/account/customer-change-password-form";
 import { PwaInstallSettingsCard } from "@/components/pwa/pwa-install-settings-card";
 import { requireCustomerSession } from "@/lib/session";
 import { db } from "@/lib/db";
+import { listPasskeysForOwner } from "@/lib/webauthn/credentials";
 
 /** Async cuenta panel — single customer lookup, streamed after header. */
 export async function CustomerCuentaConfigLoader() {
   const session = await requireCustomerSession();
-  const customer = await db.customer.findUnique({
-    where: { id: session.user.customerId! },
-    select: { mustChangePassword: true },
-  });
+  const customerId = session.user.customerId!;
+  const [customer, passkeys] = await Promise.all([
+    db.customer.findUnique({
+      where: { id: customerId },
+      select: { mustChangePassword: true },
+    }),
+    listPasskeysForOwner("CUSTOMER", customerId),
+  ]);
+
+  const mustChange = Boolean(customer?.mustChangePassword);
 
   return (
     <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
@@ -29,15 +37,33 @@ export async function CustomerCuentaConfigLoader() {
             como contraseña actual.
           </p>
           <div className="mt-3 space-y-3">
-            {customer?.mustChangePassword ? (
+            {mustChange ? (
               <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-                Todavía usás el PIN inicial. Podés cambiarlo por una contraseña más
-                segura cuando quieras.
+                Todavía usás el PIN inicial. Cambialo por una contraseña antes
+                de agregar huella / Face ID / PIN.
               </p>
             ) : null}
             <CustomerChangePasswordForm />
           </div>
         </div>
+
+        <AdminPasskeysPanel
+          apiBase="/api/customer/passkeys"
+          registrationBlocked={mustChange}
+          registrationBlockedReason={
+            mustChange
+              ? "Cambiá tu PIN inicial por una contraseña antes de agregar un passkey."
+              : undefined
+          }
+          initialPasskeys={passkeys.map((p) => ({
+            id: p.id,
+            friendlyName: p.friendlyName,
+            deviceType: p.deviceType,
+            backedUp: p.backedUp,
+            createdAt: p.createdAt.toISOString(),
+            lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
+          }))}
+        />
       </div>
     </section>
   );

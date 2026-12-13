@@ -19,26 +19,15 @@ import {
   storeChallenge,
 } from "@/lib/webauthn/challenges";
 import {
+  assertPasskeyRegistrationAllowed,
   findCredentialByCredentialId,
   parseTransports,
   serializeTransports,
 } from "@/lib/webauthn/credentials";
 
-const OWNER_TYPE = "USER" as const;
+export { assertPasskeyRegistrationAllowed };
 
-/** Block register while seed PIN / mustChangePassword still required. */
-export function assertPasskeyRegistrationAllowed(opts: {
-  mustChangePassword?: boolean | null;
-}): { ok: true } | { ok: false; error: string } {
-  if (opts.mustChangePassword) {
-    return {
-      ok: false,
-      error:
-        "Cambiá tu contraseña (PIN inicial) antes de agregar un acceso biométrico.",
-    };
-  }
-  return { ok: true };
-}
+const OWNER_TYPE = "USER" as const;
 
 function userIdToBytes(userId: string): Uint8Array<ArrayBuffer> {
   const bytes = new TextEncoder().encode(userId);
@@ -279,6 +268,9 @@ export async function verifyAdminAuthentication(opts: {
     return { ok: false as const, error: "Usuario inactivo." };
   }
 
-  const ticket = await issueSessionTicket(user.id);
+  const ticket = await issueSessionTicket({
+    ownerType: OWNER_TYPE,
+    ownerId: user.id,
+  });
   return { ok: true as const, ticket };
 }
