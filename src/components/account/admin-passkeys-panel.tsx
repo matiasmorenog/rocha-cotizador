@@ -158,7 +158,9 @@ export function AdminPasskeysPanel({
       <p className="font-semibold text-neutral-900">Acceso con passkey</p>
       <p className="mt-1 text-neutral-600">
         Usá la huella, Face ID o el PIN de este dispositivo. No hace falta una
-        llave USB. La contraseña sigue disponible como respaldo.
+        llave USB. La contraseña sigue disponible como respaldo. Si el sistema
+        muestra Bitwarden u otro gestor, también podés elegir Touch ID / este
+        Mac en el mismo diálogo.
       </p>
 
       <ul className="mt-3 space-y-2">
