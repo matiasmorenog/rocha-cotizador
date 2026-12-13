@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
+import { UserPlus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,8 @@ type CustomerPickerProps = {
   attention?: boolean;
   /** Bump to replay shake (same attention session can re-trigger). */
   attentionToken?: number;
+  /** Renders “Crear cliente nuevo” beside the search field. */
+  onCreateNew?: () => void;
 };
 
 type SearchHit = {
@@ -80,6 +83,7 @@ export function CustomerPicker({
   focusToken = 0,
   attention = false,
   attentionToken = 0,
+  onCreateNew,
 }: CustomerPickerProps) {
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<SearchHit[]>([]);
@@ -423,37 +427,51 @@ export function CustomerPicker({
       data-attention={attention || undefined}
     >
       <Label htmlFor="customer-search">Cliente</Label>
-      <div className="relative" ref={anchorRef}>
-        <Input
-          ref={searchInputRef}
-          id="customer-search"
-          role="combobox"
-          aria-expanded={showList}
-          aria-controls="customer-search-listbox"
-          aria-autocomplete="list"
-          aria-activedescendant={
-            showList && activeHighlight >= 0
-              ? `customer-option-${activeHighlight}`
-              : undefined
-          }
-          placeholder={
-            catalogReady || catalog.length > 0
-              ? "Buscar por código o nombre…"
-              : "Cargando clientes…"
-          }
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
-          onKeyDown={onSearchKeyDown}
-          onFocus={() => {
-            if (trimmedQuery.length > 0) setListDismissed(false);
-          }}
-          autoComplete="off"
-          className={searching ? "pr-10" : undefined}
-        />
-        {searching ? (
-          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
-            <Spinner label="Buscando clientes" />
-          </span>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+        <div className="relative min-w-0 flex-1" ref={anchorRef}>
+          <Input
+            ref={searchInputRef}
+            id="customer-search"
+            role="combobox"
+            aria-expanded={showList}
+            aria-controls="customer-search-listbox"
+            aria-autocomplete="list"
+            aria-activedescendant={
+              showList && activeHighlight >= 0
+                ? `customer-option-${activeHighlight}`
+                : undefined
+            }
+            placeholder={
+              catalogReady || catalog.length > 0
+                ? "Buscar por código o nombre…"
+                : "Cargando clientes…"
+            }
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            onKeyDown={onSearchKeyDown}
+            onFocus={() => {
+              if (trimmedQuery.length > 0) setListDismissed(false);
+            }}
+            autoComplete="off"
+            className={searching ? "pr-10" : undefined}
+          />
+          {searching ? (
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2">
+              <Spinner label="Buscando clientes" />
+            </span>
+          ) : null}
+        </div>
+        {onCreateNew ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="h-10 shrink-0 sm:self-stretch"
+            onClick={onCreateNew}
+          >
+            <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
+            Crear cliente nuevo
+          </Button>
         ) : null}
       </div>
       {isClient && floatPresent && floatingStyle

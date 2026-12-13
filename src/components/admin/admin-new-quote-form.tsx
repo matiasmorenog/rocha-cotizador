@@ -2,14 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { UserPlus } from "lucide-react";
 import { QuoteBuilder } from "@/components/quote/quote-builder";
 import {
   CustomerPicker,
   type PickedCustomer,
 } from "@/components/admin/customer-picker";
 import { QuoteFromTextPanel } from "@/components/admin/quote-from-text-panel";
-import { Button } from "@/components/ui/button";
 import { applyPendingAiLinesForCustomer } from "@/lib/quote-from-text/apply-pending-client";
 import { useQuoteDraftStore } from "@/stores/quote-draft-store";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
@@ -187,20 +185,8 @@ export function AdminNewQuoteForm({
           focusToken={focusSearchToken}
           attention={needsCustomerForAi}
           attentionToken={customerAttentionToken}
+          onCreateNew={needsCustomerForAi ? openCreateCustomer : undefined}
         />
-        {needsCustomerForAi ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={openCreateCustomer}
-            >
-              <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
-              Crear cliente nuevo
-            </Button>
-          </div>
-        ) : null}
       </div>
       {applyError ? (
         <p className="text-sm text-red-600">{applyError}</p>
