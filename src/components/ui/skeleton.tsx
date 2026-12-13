@@ -653,6 +653,22 @@ function SkeletonAdminConfigCuentaSection() {
   );
 }
 
+function SkeletonAdminConfigAppSection() {
+  return (
+    <section className={ADMIN_CONFIG_CUENTA_SECTION}>
+      <Skeleton className="mb-1 h-3 w-12" />
+      <Skeleton className="mb-4 h-4 w-64" />
+      <SkeletonConfigNestedCard
+        titleWidth="w-40"
+        descLines={1}
+        fields={0}
+        submitButton
+        fieldsFullWidth
+      />
+    </section>
+  );
+}
+
 function SkeletonAdminConfigCotizacionesSection() {
   return (
     <section className={ADMIN_CONFIG_SECTION}>
@@ -707,6 +723,15 @@ export function SkeletonAdminConfigCuentaPanel() {
   return (
     <SkeletonRegion label="Cargando cuenta">
       <SkeletonAdminConfigCuentaSection />
+    </SkeletonRegion>
+  );
+}
+
+/** App tab panel — PWA install. */
+export function SkeletonAdminConfigAppPanel() {
+  return (
+    <SkeletonRegion label="Cargando app">
+      <SkeletonAdminConfigAppSection />
     </SkeletonRegion>
   );
 }
@@ -811,7 +836,7 @@ export function SkeletonAdminConfigPage() {
       label="Cargando configuración"
       className="space-y-6"
     >
-      <SkeletonSolapasTabList tabs={4} />
+      <SkeletonSolapasTabList tabs={5} />
       <SkeletonAdminConfigCuentaSection />
     </SkeletonRegion>
   );

@@ -1,11 +1,10 @@
 import { AdminPasskeysPanel } from "@/components/account/admin-passkeys-panel";
 import { CustomerChangePasswordForm } from "@/components/account/customer-change-password-form";
-import { PwaInstallSettingsCard } from "@/components/pwa/pwa-install-settings-card";
 import { requireCustomerSession } from "@/lib/session";
 import { db } from "@/lib/db";
 import { listPasskeysForOwner } from "@/lib/webauthn/credentials";
 
-/** Async cuenta panel — single customer lookup, streamed after header. */
+/** Async cuenta panel — passkeys + password (PWA lives under tab App). */
 export async function CustomerCuentaConfigLoader() {
   const session = await requireCustomerSession();
   const customerId = session.user.customerId!;
@@ -25,7 +24,7 @@ export async function CustomerCuentaConfigLoader() {
         Mi cuenta
       </h2>
       <p className="mb-4 text-sm text-neutral-600">
-        Actualizá la contraseña con la que ingresás al cotizador.
+        Acceso biométrico y contraseña del cotizador.
       </p>
 
       <div className="space-y-4">
@@ -46,7 +45,6 @@ export async function CustomerCuentaConfigLoader() {
             lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
           }))}
         />
-        <PwaInstallSettingsCard />
         <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm text-neutral-800">
           <p className="font-semibold text-neutral-900">Cambiar contraseña</p>
           <p className="mt-1 text-neutral-600">

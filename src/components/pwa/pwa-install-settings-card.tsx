@@ -5,7 +5,8 @@ import { ensureInstallPromptCapture } from "@/lib/pwa-install-client";
 import { PwaInstallActions } from "@/components/pwa/pwa-install-actions";
 
 /**
- * Permanent install guide for customer `/cuenta/configuracion` and admin Cuenta tab.
+ * Permanent install guide for config tab “App”
+ * (admin `/admin/configuracion?tab=app`, customer `/cuenta/configuracion?tab=app`).
  */
 export function PwaInstallSettingsCard() {
   useEffect(() => {

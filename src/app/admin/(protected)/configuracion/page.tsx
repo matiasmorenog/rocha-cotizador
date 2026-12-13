@@ -88,6 +88,20 @@ export default async function AdminConfigPage({
     );
   }
 
+  if (tab === "app") {
+    return (
+      <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          App
+        </h2>
+        <p className="mb-4 text-sm text-neutral-600">
+          Instalá Rocha Cotizador en el celular o escritorio.
+        </p>
+        <PwaInstallSettingsCard />
+      </section>
+    );
+  }
+
   return (
     <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">
@@ -114,7 +128,6 @@ export default async function AdminConfigPage({
               : undefined
           }
         />
-        <PwaInstallSettingsCard />
         <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm text-neutral-800">
           <p className="font-semibold text-neutral-900">Cambiar email</p>
           <p className="mt-1 text-neutral-600">
