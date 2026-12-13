@@ -162,8 +162,8 @@ export type AdminNewQuoteDraft = {
   aiHint: string | null;
   /** If interpret ran before customer was chosen, apply on next customer select. */
   pendingAiLines: AdminNewQuoteAiLine[];
-  /** Blocking gate: must pick/create customer before applying pending lines. */
-  aiCustomerGateOpen: boolean;
+  /** Bump to shake/focus the existing CustomerPicker (no separate gate modal). */
+  customerAttentionToken: number;
   /** Prefill for “Nuevo cliente” when text named a shop but no catalog hit. */
   pendingCustomerNameHint: string | null;
 };
@@ -180,7 +180,7 @@ export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
     suggestedProductIds: [],
     aiHint: null,
     pendingAiLines: [],
-    aiCustomerGateOpen: false,
+    customerAttentionToken: 0,
     pendingCustomerNameHint: null,
   };
 }

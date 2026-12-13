@@ -45,6 +45,10 @@ type CustomerPickerProps = {
   autoFocusSearch?: boolean;
   /** Bump to re-run focus after each create-new cycle. */
   focusToken?: number;
+  /** Brand highlight while AI pending lines wait for a customer. */
+  attention?: boolean;
+  /** Bump to replay shake (same attention session can re-trigger). */
+  attentionToken?: number;
 };
 
 type SearchHit = {
@@ -74,6 +78,8 @@ export function CustomerPicker({
   onChange,
   autoFocusSearch = false,
   focusToken = 0,
+  attention = false,
+  attentionToken = 0,
 }: CustomerPickerProps) {
   const [query, setQuery] = useState("");
   const [catalog, setCatalog] = useState<SearchHit[]>([]);
@@ -91,11 +97,38 @@ export function CustomerPicker({
   const coldAbortRef = useRef<AbortController | null>(null);
   const coldRequestId = useRef(0);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const lastAttentionTokenRef = useRef(0);
 
   useEffect(() => {
     if (!autoFocusSearch || value) return;
     queueMicrotask(() => searchInputRef.current?.focus());
   }, [autoFocusSearch, value, focusToken]);
+
+  useEffect(() => {
+    if (!attention || value || attentionToken <= 0) return;
+    if (attentionToken === lastAttentionTokenRef.current) return;
+    lastAttentionTokenRef.current = attentionToken;
+
+    const el = boxRef.current;
+    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+    queueMicrotask(() => searchInputRef.current?.focus());
+
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!el || reduced) return;
+
+    el.classList.remove("quote-customer-attention-shake");
+    // Force reflow so replaying the same class restarts the animation.
+    void el.offsetWidth;
+    el.classList.add("quote-customer-attention-shake");
+    const onEnd = () => el.classList.remove("quote-customer-attention-shake");
+    el.addEventListener("animationend", onEnd);
+    return () => {
+      el.removeEventListener("animationend", onEnd);
+      el.classList.remove("quote-customer-attention-shake");
+    };
+  }, [attention, attentionToken, value]);
 
   // Prefetch for warm in-memory filter (same idea as product catalog).
   useEffect(() => {
@@ -382,8 +415,12 @@ export function CustomerPicker({
 
   return (
     <div
-      className="relative rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+      className={cn(
+        "relative rounded-lg border border-neutral-200 bg-white p-4 shadow-sm",
+        attention && "quote-customer-attention",
+      )}
       ref={boxRef}
+      data-attention={attention || undefined}
     >
       <Label htmlFor="customer-search">Cliente</Label>
       <div className="relative" ref={anchorRef}>

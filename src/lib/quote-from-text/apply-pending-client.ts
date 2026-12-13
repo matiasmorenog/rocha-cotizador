@@ -14,7 +14,7 @@ type CatalogPricesResponse = {
 
 /**
  * Fetch customer list prices and apply pending AI lines to the quote draft.
- * Clears the customer gate. Does not invent prices.
+ * Clears attention / pending state. Does not invent prices.
  */
 export async function applyPendingAiLinesForCustomer(
   customer: AdminNewQuoteCustomer,
@@ -23,7 +23,6 @@ export async function applyPendingAiLinesForCustomer(
   if (pending.length === 0) {
     useModalDraftStore.getState().patchAdminNewQuote({
       customer,
-      aiCustomerGateOpen: false,
       pendingCustomerNameHint: null,
     });
     return { ok: true };
@@ -63,7 +62,6 @@ export async function applyPendingAiLinesForCustomer(
   useModalDraftStore.getState().patchAdminNewQuote({
     customer,
     pendingAiLines: [],
-    aiCustomerGateOpen: false,
     pendingCustomerNameHint: null,
     preloadToken: token,
     suggestedProductIds: priced.map((l) => l.productId),
@@ -75,7 +73,6 @@ export async function applyPendingAiLinesForCustomer(
 export function discardPendingAiLines(): void {
   useModalDraftStore.getState().patchAdminNewQuote({
     pendingAiLines: [],
-    aiCustomerGateOpen: false,
     pendingCustomerNameHint: null,
     suggestedProductIds: [],
     aiHint: null,

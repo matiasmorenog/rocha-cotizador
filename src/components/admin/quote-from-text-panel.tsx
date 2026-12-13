@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
-import { QuoteFromTextCustomerGate } from "@/components/admin/quote-from-text-customer-gate";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Spinner } from "@/components/ui/spinner";
@@ -20,6 +19,9 @@ type QuoteFromTextPanelProps = {
 
 export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   const customer = useModalDraftStore((s) => s.adminNewQuote.customer);
+  const pendingAiCount = useModalDraftStore(
+    (s) => s.adminNewQuote.pendingAiLines.length,
+  );
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
   const clearDraft = useQuoteDraftStore((s) => s.clear);
   const addOrUpdate = useQuoteDraftStore((s) => s.addOrUpdate);
@@ -31,6 +33,7 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
     QuoteFromTextResponse["unmatched"]
   >([]);
   const [parseNotes, setParseNotes] = useState<string | null>(null);
+  const awaitingCustomer = pendingAiCount > 0 && !customer;
 
   if (!enabled) return null;
 
@@ -94,14 +97,13 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
           : null;
 
       const effectiveCustomer = customer ?? nextCustomer;
-      const token =
-        useModalDraftStore.getState().adminNewQuote.preloadToken + 1;
+      const draft = useModalDraftStore.getState().adminNewQuote;
+      const token = draft.preloadToken + 1;
 
       setUnmatched(data.unmatched ?? []);
       setParseNotes(data.parseNotes);
 
       if (effectiveCustomer) {
-        // Re-fetch list prices even when API already priced — keeps one path.
         if (nextCustomer) {
           patchAdminNewQuote({ customer: nextCustomer });
         }
@@ -132,11 +134,10 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
           suggestedProductIds: aiLines.map((l) => l.productId),
           aiHint: data.parseNotes,
           pendingAiLines: [],
-          aiCustomerGateOpen: false,
           pendingCustomerNameHint: null,
         });
       } else if (aiLines.length > 0) {
-        // Force customer pick/create before applying — no basePrice stash.
+        // Emphasize existing CustomerPicker — no second modal.
         patchAdminNewQuote({
           preloadToken: token,
           preloadNotes: data.notes,
@@ -144,8 +145,9 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
           suggestedProductIds: aiLines.map((l) => l.productId),
           aiHint: data.parseNotes,
           pendingAiLines: aiLines,
-          aiCustomerGateOpen: true,
           pendingCustomerNameHint: data.suggestedCustomerName,
+          focusSearchToken: draft.focusSearchToken + 1,
+          customerAttentionToken: draft.customerAttentionToken + 1,
         });
       } else if ((data.unmatched?.length ?? 0) === 0) {
         setError(
@@ -160,91 +162,97 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   }
 
   return (
-    <>
-      <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <Sparkles
-            className="h-4 w-4 text-[var(--brand-primary)]"
-            aria-hidden
-          />
-          <Label htmlFor="quote-from-text" className="mb-0">
-            Pegar mensaje del cliente
-          </Label>
-        </div>
-        <p className="mb-2 text-xs text-neutral-500">
-          Email o WhatsApp. Se precarga el formulario para que lo revises — no
-          guarda ni envía solo.
-        </p>
-        <textarea
-          id="quote-from-text"
-          rows={4}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          disabled={loading}
-          placeholder={
-            "Ej: Hola, necesito 5 kg de jamón crudo y 2 de queso tybo para mañana. Gracias."
-          }
-          className={cn(
-            "flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:opacity-50",
-            FOCUS_BRAND_BORDER,
-          )}
+    <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4">
+      <div className="mb-2 flex items-center gap-2">
+        <Sparkles
+          className="h-4 w-4 text-[var(--brand-primary)]"
+          aria-hidden
         />
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Label htmlFor="quote-from-text" className="mb-0">
+          Pegar mensaje del cliente
+        </Label>
+      </div>
+      <p className="mb-2 text-xs text-neutral-500">
+        Email o WhatsApp. Se precarga el formulario para que lo revises — no
+        guarda ni envía solo.
+      </p>
+      <textarea
+        id="quote-from-text"
+        rows={4}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        disabled={loading}
+        placeholder={
+          "Ej: Hola, necesito 5 kg de jamón crudo y 2 de queso tybo para mañana. Gracias."
+        }
+        className={cn(
+          "flex w-full rounded-md border border-neutral-300 bg-white px-3 py-2 text-sm placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:opacity-50",
+          FOCUS_BRAND_BORDER,
+        )}
+      />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => void interpret()}
+          disabled={loading || !text.trim()}
+        >
+          {loading ? (
+            <>
+              <Spinner className="mr-2" />
+              Interpretando…
+            </>
+          ) : (
+            "Interpretar y precargar"
+          )}
+        </Button>
+        {text.trim() ? (
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
-            onClick={() => void interpret()}
-            disabled={loading || !text.trim()}
+            disabled={loading}
+            onClick={() => {
+              setText("");
+              setError(null);
+              setUnmatched([]);
+              setParseNotes(null);
+            }}
           >
-            {loading ? (
-              <>
-                <Spinner className="mr-2" />
-                Interpretando…
-              </>
-            ) : (
-              "Interpretar y precargar"
-            )}
+            Limpiar texto
           </Button>
-          {text.trim() ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={loading}
-              onClick={() => {
-                setText("");
-                setError(null);
-                setUnmatched([]);
-                setParseNotes(null);
-              }}
-            >
-              Limpiar texto
-            </Button>
-          ) : null}
-        </div>
-        {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
-        {parseNotes ? (
-          <p className="mt-2 text-sm text-amber-800" role="status">
-            {parseNotes}
-          </p>
-        ) : null}
-        {unmatched.length > 0 ? (
-          <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
-            <p className="font-medium">Sin match en catálogo (revisá a mano):</p>
-            <ul className="mt-1 list-inside list-disc">
-              {unmatched.map((u, i) => (
-                <li key={`${u.productQuery}-${i}`}>
-                  {u.productQuery}
-                  {u.qty != null ? ` · cant. ${u.qty}` : ""}
-                  {u.reason ? ` — ${u.reason}` : ""}
-                </li>
-              ))}
-            </ul>
-          </div>
         ) : null}
       </div>
-      <QuoteFromTextCustomerGate />
-    </>
+      {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
+      {awaitingCustomer ? (
+        <p
+          className="mt-2 text-sm font-medium text-[var(--brand-primary)]"
+          role="status"
+        >
+          Ítems listos. Elegí o creá un cliente abajo para aplicar precios de
+          lista (no se usan precios base).
+        </p>
+      ) : null}
+      {parseNotes ? (
+        <p className="mt-2 text-sm text-amber-800" role="status">
+          {parseNotes}
+        </p>
+      ) : null}
+      {unmatched.length > 0 ? (
+        <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          <p className="font-medium">Sin match en catálogo (revisá a mano):</p>
+          <ul className="mt-1 list-inside list-disc">
+            {unmatched.map((u, i) => (
+              <li key={`${u.productQuery}-${i}`}>
+                {u.productQuery}
+                {u.qty != null ? ` · cant. ${u.qty}` : ""}
+                {u.reason ? ` — ${u.reason}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </div>
   );
 }

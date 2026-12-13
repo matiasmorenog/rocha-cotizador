@@ -184,7 +184,7 @@ export function CustomerAdminCreateModal({
         });
       }
 
-      // Quote-from-text gate: apply pending lines with this customer's list prices.
+      // Quote-from-text: apply pending lines with this customer's list prices.
       const pending =
         useModalDraftStore.getState().adminNewQuote.pendingAiLines;
       const created = data.customer as

@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { UserPlus } from "lucide-react";
 import { QuoteBuilder } from "@/components/quote/quote-builder";
 import {
   CustomerPicker,
   type PickedCustomer,
 } from "@/components/admin/customer-picker";
 import { QuoteFromTextPanel } from "@/components/admin/quote-from-text-panel";
+import { Button } from "@/components/ui/button";
 import { applyPendingAiLinesForCustomer } from "@/lib/quote-from-text/apply-pending-client";
 import { useQuoteDraftStore } from "@/stores/quote-draft-store";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
@@ -31,11 +33,21 @@ export function AdminNewQuoteForm({
   const preloadToken = useModalDraftStore(
     (s) => s.adminNewQuote.preloadToken,
   );
-  const gateOpen = useModalDraftStore(
-    (s) => s.adminNewQuote.aiCustomerGateOpen,
+  const pendingAiCount = useModalDraftStore(
+    (s) => s.adminNewQuote.pendingAiLines.length,
+  );
+  const customerAttentionToken = useModalDraftStore(
+    (s) => s.adminNewQuote.customerAttentionToken,
+  );
+  const pendingCustomerNameHint = useModalDraftStore(
+    (s) => s.adminNewQuote.pendingCustomerNameHint,
   );
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
+  const patchCustomerCreate = useModalDraftStore((s) => s.patchCustomerCreate);
+  const clearCustomerCreate = useModalDraftStore((s) => s.clearCustomerCreate);
   const clearDraft = useQuoteDraftStore((s) => s.clear);
+
+  const needsCustomerForAi = pendingAiCount > 0 && !customer;
 
   const [exiting, setExiting] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
@@ -127,7 +139,7 @@ export function AdminNewQuoteForm({
         patchAdminNewQuote({
           customer: next,
           pendingAiLines: [],
-          aiCustomerGateOpen: false,
+          pendingCustomerNameHint: null,
         });
       }
       return;
@@ -137,19 +149,59 @@ export function AdminNewQuoteForm({
     patchAdminNewQuote({ customer: next });
   }
 
+  function openCreateCustomer() {
+    clearCustomerCreate();
+    patchCustomerCreate({
+      open: true,
+      sessionActive: true,
+      name: pendingCustomerNameHint?.trim() ?? "",
+    });
+  }
+
   return (
     <div className="space-y-6">
       <QuoteFromTextPanel enabled={quoteFromTextEnabled} />
-      {/* Hide inline picker while blocking gate is open — pick happens in the gate. */}
-      {!gateOpen ? (
+      <div className="space-y-2">
+        {needsCustomerForAi ? (
+          <p
+            className="text-sm font-medium text-[var(--brand-primary)]"
+            role="status"
+          >
+            {pendingAiCount} ítem{pendingAiCount === 1 ? "" : "s"} detectado
+            {pendingAiCount === 1 ? "" : "s"} sin cliente en el mensaje. Usá el
+            buscador de abajo o creá uno nuevo.
+            {pendingCustomerNameHint ? (
+              <>
+                {" "}
+                Mención:{" "}
+                <span className="font-semibold">{pendingCustomerNameHint}</span>
+              </>
+            ) : null}
+          </p>
+        ) : null}
         <CustomerPicker
           value={customer}
           exiting={exiting}
           onChange={(c) => void handleCustomerChange(c)}
-          autoFocusSearch={focusSearchToken > 0}
+          autoFocusSearch={focusSearchToken > 0 || needsCustomerForAi}
           focusToken={focusSearchToken}
+          attention={needsCustomerForAi}
+          attentionToken={customerAttentionToken}
         />
-      ) : null}
+        {needsCustomerForAi ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={openCreateCustomer}
+            >
+              <UserPlus className="mr-1.5 h-4 w-4" aria-hidden />
+              Crear cliente nuevo
+            </Button>
+          </div>
+        ) : null}
+      </div>
       {applyError ? (
         <p className="text-sm text-red-600">{applyError}</p>
       ) : null}
@@ -161,11 +213,13 @@ export function AdminNewQuoteForm({
           onConfirmCreateNew={() => beginCustomerExit({ focusSearch: true })}
           orderCutoffHourAr={orderCutoffHourAr}
         />
-      ) : !gateOpen ? (
+      ) : (
         <p className="text-sm text-neutral-500">
-          Elegí un cliente para armar la cotización con sus precios.
+          {needsCustomerForAi
+            ? "Cuando elijas el cliente, se cargan los ítems con su lista de precios."
+            : "Elegí un cliente para armar la cotización con sus precios."}
         </p>
-      ) : null}
+      )}
     </div>
   );
 }
