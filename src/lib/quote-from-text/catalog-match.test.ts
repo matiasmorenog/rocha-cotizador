@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   mapExtractionToQuoteLines,
+  customerExtractionGroundedInText,
   matchCustomerFromCatalog,
   matchProductFromCatalog,
   scoreProductMatch,
@@ -118,6 +119,47 @@ describe("matchCustomerFromCatalog", () => {
     );
     assert.ok(c);
     assert.equal(c!.id, "c-2");
+  });
+
+  it("rejects catalog guess when code not in message", () => {
+    const c = matchCustomerFromCatalog(
+      { customerCode: "042", customerName: null },
+      customers,
+      "Buenas, necesitamos pan de campo x 20 para hoy",
+    );
+    assert.equal(c, null);
+  });
+
+  it("accepts code when message mentions it", () => {
+    const c = matchCustomerFromCatalog(
+      { customerCode: "042", customerName: null },
+      customers,
+      "Hola, soy el cliente 042. Quiero pan.",
+    );
+    assert.ok(c);
+    assert.equal(c!.id, "c-1");
+  });
+});
+
+describe("customerExtractionGroundedInText", () => {
+  it("false when AI invents code without text evidence", () => {
+    assert.equal(
+      customerExtractionGroundedInText(
+        { customerCode: "001", customerName: "Panadería Demo Norte" },
+        "Buenas, necesitamos pan de campo y medialunas",
+      ),
+      false,
+    );
+  });
+
+  it("true when name tokens appear in message", () => {
+    assert.equal(
+      customerExtractionGroundedInText(
+        { customerCode: null, customerName: "Panadería Demo Norte" },
+        "Pedido de Panadería Demo Norte para mañana",
+      ),
+      true,
+    );
   });
 });
 

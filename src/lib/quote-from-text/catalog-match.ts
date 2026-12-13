@@ -174,10 +174,55 @@ export function matchProductFromCatalog(
   return bestScore >= 45 ? best : null;
 }
 
+/**
+ * True when the message itself mentions the extracted code and/or name.
+ * Blocks LLM hallucinations that pick a catalog customer with no text evidence.
+ */
+export function customerExtractionGroundedInText(
+  extraction: Pick<QuoteFromTextExtraction, "customerCode" | "customerName">,
+  sourceText: string,
+): boolean {
+  const folded = foldSearchText(sourceText);
+  if (!folded) return false;
+  const textTokens = new Set(
+    folded
+      .split(/[^a-z0-9ñ]+/i)
+      .map((t) => t.trim())
+      .filter(Boolean),
+  );
+
+  const code = extraction.customerCode?.trim();
+  if (code) {
+    const foldedCode = foldSearchText(code);
+    if (foldedCode && textTokens.has(foldedCode)) return true;
+  }
+
+  const name = extraction.customerName?.trim();
+  if (!name) return false;
+  const needle = foldSearchText(name);
+  if (!needle) return false;
+  if (needle.length >= 4 && folded.includes(needle)) return true;
+
+  const nameTokens = significantTokens(needle).filter((t) => t.length >= 4);
+  if (nameTokens.length === 0) return false;
+  const hit = nameTokens.filter((t) => textTokens.has(t) || folded.includes(t));
+  if (nameTokens.length === 1) return hit.length === 1;
+  return hit.length >= 2;
+}
+
 export function matchCustomerFromCatalog(
   extraction: Pick<QuoteFromTextExtraction, "customerCode" | "customerName">,
   customers: readonly CatalogCustomer[],
+  /** When set, reject matches not evidenced in the source message. */
+  sourceText?: string,
 ): CatalogCustomer | null {
+  if (
+    sourceText != null &&
+    !customerExtractionGroundedInText(extraction, sourceText)
+  ) {
+    return null;
+  }
+
   const code = extraction.customerCode?.trim();
   if (code) {
     const folded = foldSearchText(code);

@@ -14,6 +14,7 @@ import {
 } from "@/lib/quote-from-text/flag";
 import { takeQuoteFromTextRateLimit } from "@/lib/quote-from-text/rate-limit";
 import {
+  customerExtractionGroundedInText,
   mapExtractionToQuoteLines,
   matchCustomerFromCatalog,
   toCatalogCustomer,
@@ -145,7 +146,7 @@ export async function POST(req: NextRequest) {
   let lockedCustomerId = parsed.data.customerId ?? null;
   let matchedCustomer = lockedCustomerId
     ? customers.find((c) => c.id === lockedCustomerId) ?? null
-    : matchCustomerFromCatalog(extraction, customers);
+    : matchCustomerFromCatalog(extraction, customers, text);
 
   if (lockedCustomerId && !matchedCustomer) {
     const row = await db.customer.findUnique({
@@ -211,9 +212,18 @@ export async function POST(req: NextRequest) {
           active: matchedCustomer.active,
         }
       : null,
-    suggestedCustomerName: matchedCustomer
-      ? null
-      : extraction.customerName?.trim() || null,
+    suggestedCustomerName:
+      matchedCustomer ||
+      !extraction.customerName?.trim() ||
+      !customerExtractionGroundedInText(
+        {
+          customerCode: null,
+          customerName: extraction.customerName,
+        },
+        text,
+      )
+        ? null
+        : extraction.customerName.trim(),
     deliveryDate: extraction.deliveryDate,
     notes: extraction.notes,
     parseNotes: extraction.parseNotes,
