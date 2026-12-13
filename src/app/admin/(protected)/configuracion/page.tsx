@@ -98,6 +98,22 @@ export default async function AdminConfigPage({
         {session.user.email ? ` · ${session.user.email}` : null}
       </p>
       <div className="space-y-4">
+        <AdminPasskeysPanel
+          initialPasskeys={passkeys.map((p) => ({
+            id: p.id,
+            friendlyName: p.friendlyName,
+            deviceType: p.deviceType,
+            backedUp: p.backedUp,
+            createdAt: p.createdAt.toISOString(),
+            lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
+          }))}
+          registrationBlocked={Boolean(session.user.mustChangePassword)}
+          registrationBlockedReason={
+            session.user.mustChangePassword
+              ? "Cambiá tu contraseña (PIN inicial) antes de agregar un acceso biométrico."
+              : undefined
+          }
+        />
         <PwaInstallSettingsCard />
         <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm text-neutral-800">
           <p className="font-semibold text-neutral-900">Cambiar email</p>
@@ -130,22 +146,6 @@ export default async function AdminConfigPage({
             />
           </div>
         </div>
-        <AdminPasskeysPanel
-          initialPasskeys={passkeys.map((p) => ({
-            id: p.id,
-            friendlyName: p.friendlyName,
-            deviceType: p.deviceType,
-            backedUp: p.backedUp,
-            createdAt: p.createdAt.toISOString(),
-            lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
-          }))}
-          registrationBlocked={Boolean(session.user.mustChangePassword)}
-          registrationBlockedReason={
-            session.user.mustChangePassword
-              ? "Cambiá tu contraseña (PIN inicial) antes de agregar un acceso biométrico."
-              : undefined
-          }
-        />
       </div>
     </section>
   );
