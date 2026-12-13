@@ -12,21 +12,21 @@ type RochiAvatarProps = {
 };
 
 /**
- * Palette sampled from approved concept sheet (near-eye pixels ≈ #f8b860).
- * Outer lobes = toasted gold; central face lobe = lighter pastry peach
- * (NOT pale cream — that read as a robot screen).
+ * Palette sampled from approved concept JPG
+ * (`media/rochi/rochi-concept-approved.jpg`).
  */
-const BODY = "#cc7818";
-const FACE = "#f8b860";
-const RIDGE = "#fcd090";
+const BODY = "#cc7420";
+const FACE = "#fcbc60";
+const RIDGE = "#fcbc60";
 const STROKE = "#3c240c";
 const FEATURE = "#2a1c12";
 const ACCENT = "#b74723";
 
 /**
- * Trace of approved Rochi concept sheet:
- * five overlapping croissant lobes; face ON lighter central pastry lobe;
- * large vertical oval eyes; simple curved smile; idle/thinking/talking states.
+ * Trace of approved Rochi medialuna:
+ * toasted croissant lobes; soft pastry face patch ON the dough
+ * (not a robot screen / full-height cream column); oval eyes; U-smile.
+ * Idle / thinking / talking only add overlay — silhouette stays.
  */
 export function RochiAvatar({
   state = "idle",
@@ -40,7 +40,7 @@ export function RochiAvatar({
     <svg
       width={size}
       height={size}
-      viewBox="0 0 128 88"
+      viewBox="0 0 200 156"
       role="img"
       aria-label={title}
       className={cn(
@@ -53,139 +53,147 @@ export function RochiAvatar({
     >
       <title>{title}</title>
 
-      {/* Left tip — curls down/out */}
+      {/* Left tip */}
       <path
-        d="M14 64
-           C6 52 10 36 24 30
-           C28 40 30 52 30 62
-           C26 70 18 70 14 64 Z"
+        d="M26 120
+           C10 100 12 70 34 56
+           C42 68 46 90 48 112
+           C42 128 32 132 26 120 Z"
         fill={BODY}
         stroke={STROKE}
-        strokeWidth="1.9"
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
-      {/* Mid-left lobe — overlaps tip, arcs up */}
+      {/* Mid-left */}
       <path
-        d="M24 30
-           C34 16 44 12 52 14
-           C50 30 50 48 52 68
-           C46 74 36 72 30 62
-           C30 52 28 40 24 30 Z"
+        d="M34 56
+           C46 34 62 20 80 18
+           C78 46 78 84 82 126
+           C70 138 54 134 48 112
+           C46 90 42 68 34 56 Z"
         fill={BODY}
         stroke={STROKE}
-        strokeWidth="1.9"
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
-
-      {/* CENTRAL lobe — lighter pastry; face sits ON it */}
+      {/* Center lobe — toasted crust (gold all the way; face patch layered on) */}
       <path
-        d="M52 14
-           C58 8 70 8 76 14
-           C78 30 78 48 76 68
-           C70 76 58 76 52 68
-           C50 48 50 30 52 14 Z"
-        fill={FACE}
-        stroke={STROKE}
-        strokeWidth="1.9"
-        strokeLinejoin="round"
-      />
-
-      {/* Mid-right lobe */}
-      <path
-        d="M76 14
-           C84 12 94 16 104 30
-           C100 40 98 52 98 62
-           C92 72 82 74 76 68
-           C78 48 78 30 76 14 Z"
+        d="M80 18
+           C90 8 110 8 120 18
+           C124 46 124 84 118 126
+           C110 138 90 138 82 126
+           C76 84 76 46 80 18 Z"
         fill={BODY}
         stroke={STROKE}
-        strokeWidth="1.9"
+        strokeWidth="2.4"
+        strokeLinejoin="round"
+      />
+      {/* Mid-right */}
+      <path
+        d="M120 18
+           C138 20 154 34 166 56
+           C158 68 154 90 152 112
+           C146 134 130 138 118 126
+           C122 84 122 46 120 18 Z"
+        fill={BODY}
+        stroke={STROKE}
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
       {/* Right tip */}
       <path
-        d="M104 30
-           C118 36 122 52 114 64
-           C110 70 102 70 98 62
-           C98 52 100 40 104 30 Z"
+        d="M166 56
+           C188 70 190 100 174 120
+           C168 132 158 128 152 112
+           C154 90 158 68 166 56 Z"
         fill={BODY}
         stroke={STROKE}
-        strokeWidth="1.9"
+        strokeWidth="2.4"
         strokeLinejoin="round"
       />
 
-      {/* Ridge highlights on outer horns */}
+      {/* Soft pastry face — dough tone on central lobe (no panel stroke) */}
       <path
-        d="M20 40 C26 34 30 32 34 36"
+        d="M78 58
+           C84 48 116 48 122 58
+           C128 72 128 100 122 118
+           C116 130 84 130 78 118
+           C72 100 72 72 78 58 Z"
+        fill={FACE}
+      />
+
+      {/* Cream ridge seams on horns */}
+      <path
+        d="M38 74 C48 62 56 58 64 64"
+        fill="none"
+        stroke={RIDGE}
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
+      <path
+        d="M34 92 C46 80 56 76 66 84"
+        fill="none"
+        stroke={RIDGE}
+        strokeWidth="2.6"
+        strokeLinecap="round"
+      />
+      <path
+        d="M32 108 C44 98 54 94 64 102"
         fill="none"
         stroke={RIDGE}
         strokeWidth="2.2"
         strokeLinecap="round"
       />
       <path
-        d="M18 50 C26 44 32 42 36 46"
+        d="M162 74 C152 62 144 58 136 64"
         fill="none"
         stroke={RIDGE}
-        strokeWidth="2"
+        strokeWidth="3"
         strokeLinecap="round"
       />
       <path
-        d="M18 58 C26 54 32 52 36 56"
+        d="M166 92 C154 80 144 76 134 84"
         fill="none"
         stroke={RIDGE}
-        strokeWidth="1.8"
+        strokeWidth="2.6"
         strokeLinecap="round"
       />
       <path
-        d="M94 36 C98 32 102 34 108 40"
+        d="M168 108 C156 98 146 94 136 102"
         fill="none"
         stroke={RIDGE}
         strokeWidth="2.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M92 46 C98 42 104 44 110 50"
-        fill="none"
-        stroke={RIDGE}
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M92 56 C98 52 104 54 110 58"
-        fill="none"
-        stroke={RIDGE}
-        strokeWidth="1.8"
         strokeLinecap="round"
       />
 
-      {/* Eyes — large vertical ovals ON pastry */}
+      {/* Eyes */}
       <g className="rochi-avatar__eyes">
         <ellipse
           className="rochi-avatar__eye"
-          cx="56"
-          cy="40"
-          rx={talking ? 1.7 : 3.8}
-          ry={talking ? 1.7 : 6.2}
+          cx="90"
+          cy="82"
+          rx={talking ? 2.1 : 4}
+          ry={talking ? 2.1 : 6.8}
           fill={FEATURE}
         />
         <ellipse
           className="rochi-avatar__eye"
-          cx="72"
-          cy="40"
-          rx={talking ? 1.7 : 3.8}
-          ry={talking ? 1.7 : 6.2}
+          cx="110"
+          cy="82"
+          rx={talking ? 2.1 : 4}
+          ry={talking ? 2.1 : 6.8}
           fill={FEATURE}
         />
       </g>
 
       {talking ? (
-        <ellipse cx="64" cy="55" rx="3.2" ry="2.7" fill={FEATURE} />
+        <ellipse cx="100" cy="102" rx="3.8" ry="3.2" fill={FEATURE} />
       ) : (
         <path
-          d="M56 53c2.6 2.8 13.4 2.8 16 0"
+          d="M92 100c2 2.4 14 2.4 16 0"
           fill="none"
           stroke={FEATURE}
-          strokeWidth="1.9"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
       )}
@@ -194,29 +202,29 @@ export function RochiAvatar({
         <g className="rochi-avatar__dots" fill={FEATURE}>
           <circle
             className="rochi-avatar__dot rochi-avatar__dot--1"
-            cx="56"
-            cy="2.5"
-            r="1.8"
+            cx="112"
+            cy="5"
+            r="2.2"
           />
           <circle
             className="rochi-avatar__dot rochi-avatar__dot--2"
-            cx="64"
-            cy="2.5"
-            r="1.8"
+            cx="122"
+            cy="5"
+            r="2.2"
           />
           <circle
             className="rochi-avatar__dot rochi-avatar__dot--3"
-            cx="72"
-            cy="2.5"
-            r="1.8"
+            cx="132"
+            cy="5"
+            r="2.2"
           />
         </g>
       ) : null}
 
       {talking ? (
         <g className="rochi-avatar__bubble">
-          <rect x="96" y="1" width="18" height="12" rx="3.5" fill={ACCENT} />
-          <path d="M102 13 L105 18 L108 13 Z" fill={ACCENT} />
+          <rect x="150" y="2" width="28" height="16" rx="5" fill={ACCENT} />
+          <path d="M160 18 L166 26 L172 18 Z" fill={ACCENT} />
         </g>
       ) : null}
     </svg>
