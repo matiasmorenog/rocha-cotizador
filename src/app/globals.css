@@ -801,6 +801,52 @@ select:not([multiple]):disabled {
   animation: quote-panel-exit 0.2s ease-in forwards;
 }
 
+/* AI quote-from-text: no customer in message → emphasize existing picker */
+@keyframes quote-customer-attention-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-5px);
+  }
+  30% {
+    transform: translateX(5px);
+  }
+  45% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
+}
+
+.quote-customer-attention {
+  border-color: color-mix(
+    in srgb,
+    var(--brand-primary) 70%,
+    var(--neutral-200, #e5e5e5)
+  );
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--brand-primary) 35%, transparent),
+    0 1px 2px 0 rgb(0 0 0 / 0.06);
+  background-color: color-mix(
+    in srgb,
+    var(--brand-primary-soft) 85%,
+    white
+  );
+}
+
+.quote-customer-attention-shake {
+  animation: quote-customer-attention-shake 0.5s ease-in-out;
+}
+
 .quote-customer-reveal > * {
   animation: quote-panel-enter 0.2s ease-out backwards;
 }
@@ -1648,6 +1694,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .quote-draft-row-exit .quote-draft-row-cell-shell,
   .quote-customer-selected,
   .quote-customer-selected.quote-customer-exit,
+  .quote-customer-attention-shake,
   .quote-customer-reveal > *,
   .quote-customer-reveal.quote-customer-reveal-exit > *,
   .quote-route-enter,
