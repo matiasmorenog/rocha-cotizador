@@ -13,9 +13,9 @@ type RochiAvatarProps = {
 
 /**
  * Cache-bust so local/dev never sticks on old option-a/b sketches.
- * Bump when Approved SVG paths change.
+ * Bump when Approved SVG paths or fit CSS change.
  */
-const ROCHI_SVG_REV = "approved-v1";
+const ROCHI_SVG_REV = "approved-v2";
 
 /** Canonical Approved medialuna assets — NOT option-a / option-b. */
 const ROCHI_APPROVED_SRC: Record<RochiAvatarState, string> = {
@@ -26,7 +26,7 @@ const ROCHI_APPROVED_SRC: Record<RochiAvatarState, string> = {
 
 /**
  * FAB/chat avatar loads Approved SVG files from `/public/brand/`.
- * Idle/thinking/talking are separate assets so the silhouette stays 1:1.
+ * Fit/shadow live in `.rochi-avatar` CSS — never CSS background (no tile/clip).
  */
 export function RochiAvatar({
   state = "idle",
@@ -51,12 +51,7 @@ export function RochiAvatar({
         state === "talking" && "rochi-avatar--talking",
         className,
       )}
-      style={{
-        width: size,
-        height: size,
-        objectFit: "contain",
-        filter: "drop-shadow(0 3px 8px rgba(0,0,0,0.22))",
-      }}
+      style={{ width: size, height: size }}
     />
   );
 }

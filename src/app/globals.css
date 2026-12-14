@@ -2283,6 +2283,24 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* Avatar is always <img> — never background-image (avoids tile/clip). */
+.rochi-avatar {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  /* Depth under the pastry silhouette (Approved sheet). */
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .rochi-avatar--idle .rochi-avatar__eye {
   transform-origin: center;
   transform-box: fill-box;
@@ -2316,8 +2334,14 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   padding: 0;
   border: none;
   border-radius: 0;
-  background: transparent;
+  /* Transparent hit area — mascot is the <img>, not a CSS background. */
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
   box-shadow: none;
+  overflow: visible;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -2352,9 +2376,12 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 html.admin-sober-dark .rochi-fab,
 .admin-sober-dark .rochi-fab {
   /* Same transparent hit area — mascot carries its own drop-shadow */
-  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
   border: none;
   box-shadow: none;
+  overflow: visible;
 }
 html.admin-sober-dark .rochi-chat-panel,
 .admin-sober-dark .rochi-chat-panel {
