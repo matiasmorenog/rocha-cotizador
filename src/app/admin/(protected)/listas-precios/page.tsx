@@ -8,7 +8,7 @@ import { requireStaffPermission } from "@/lib/session";
 async function ListasBody() {
   const lists = await getAdminPriceListsPageData();
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PriceListCreateForm />
       <PriceListsTable lists={lists} />
     </div>

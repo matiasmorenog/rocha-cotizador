@@ -854,7 +854,7 @@ export function SkeletonAdminDashboardPage() {
 /** Clientes / productos body — Excel sync + search/CTA + table (title outside). */
 export function SkeletonAdminListBody() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <SkeletonExcelSyncPanel />
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
@@ -1065,7 +1065,7 @@ export function SkeletonAdminDashboardMetrics({
 /** Listas de precios body — create card + table (title outside). */
 export function SkeletonAdminPriceListsBody() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div className="min-w-0 flex-1 space-y-1">
@@ -1188,7 +1188,7 @@ export function SkeletonAdminStockPage() {
 
 export function SkeletonAdminNewQuoteBody() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <Skeleton className="h-4 w-16" />
         <Skeleton className="mt-2 h-10 w-full rounded-md" />
