@@ -17,12 +17,10 @@ import { useModalDraftStore } from "@/stores/modal-draft-store";
 const TITLE_ID = "admin-new-quote-title";
 
 export function AdminNewQuoteModal({
-  orderCutoffHourAr,
   quoteFromTextEnabled = false,
   /** Hide shell on deep-link page — form renders inline there. */
   suppressShell = false,
 }: {
-  orderCutoffHourAr: number;
   quoteFromTextEnabled?: boolean;
   suppressShell?: boolean;
 }) {
@@ -112,7 +110,6 @@ export function AdminNewQuoteModal({
             fallback={<p className="text-sm text-neutral-500">Cargando…</p>}
           >
             <AdminNewQuoteForm
-              orderCutoffHourAr={orderCutoffHourAr}
               quoteFromTextEnabled={quoteFromTextEnabled}
             />
           </Suspense>

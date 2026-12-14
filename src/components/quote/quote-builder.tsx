@@ -63,15 +63,12 @@ type QuoteBuilderProps = {
    * panel exit as “Cambiar cliente”, then clears customer + focuses search.
    */
   onConfirmCreateNew?: () => void;
-  /** Argentina wall hour (0–23) for delivery min date and copy. */
-  orderCutoffHourAr: number;
 };
 
 export function QuoteBuilder({
   customerId,
   exiting = false,
   onConfirmCreateNew,
-  orderCutoffHourAr,
 }: QuoteBuilderProps) {
   const router = useRouter();
   const lines = useQuoteDraftStore((s) => s.lines);
@@ -106,16 +103,14 @@ export function QuoteBuilder({
   const [selected, setSelected] = useState<CatalogSearchProduct | null>(null);
   const [qty, setLocalQty] = useState("1");
   const [orderByUnit, setLocalOrderByUnit] = useState(false);
-  const [minDeliveryDate] = useState(() =>
-    earliestDeliveryDateYmd(undefined, orderCutoffHourAr),
-  );
+  const [minDeliveryDate] = useState(() => earliestDeliveryDateYmd());
   // Admin AI preload: parent remounts QuoteBuilder when preloadToken bumps.
   const [notes, setNotes] = useState(() => {
     if (!customerId) return "";
     return useModalDraftStore.getState().adminNewQuote.preloadNotes ?? "";
   });
   const [deliveryDate, setDeliveryDate] = useState(() => {
-    const min = earliestDeliveryDateYmd(undefined, orderCutoffHourAr);
+    const min = earliestDeliveryDateYmd();
     if (!customerId) return min;
     const raw =
       useModalDraftStore.getState().adminNewQuote.preloadDeliveryDate?.trim() ??
@@ -255,7 +250,7 @@ export function QuoteBuilder({
 
     clear();
     setNotes("");
-    setDeliveryDate(earliestDeliveryDateYmd(undefined, orderCutoffHourAr));
+    setDeliveryDate(earliestDeliveryDateYmd());
 
     if (action === "new") {
       // Customer self-serve: fresh cotizar. Admin without callback: focus query.
@@ -549,7 +544,7 @@ export function QuoteBuilder({
           onClick={() => {
             clear();
             setNotes("");
-            setDeliveryDate(earliestDeliveryDateYmd(undefined, orderCutoffHourAr));
+            setDeliveryDate(earliestDeliveryDateYmd());
           }}
           disabled={!lines.length && !notes.trim()}
         >

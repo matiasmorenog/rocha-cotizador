@@ -16,10 +16,8 @@ import { useModalDraftStore } from "@/stores/modal-draft-store";
 const QUOTE_CUSTOMER_EXIT_MS = 200;
 
 export function AdminNewQuoteForm({
-  orderCutoffHourAr,
   quoteFromTextEnabled = false,
 }: {
-  orderCutoffHourAr: number;
   quoteFromTextEnabled?: boolean;
 }) {
   const router = useRouter();
@@ -197,7 +195,6 @@ export function AdminNewQuoteForm({
           customerId={customer.id}
           exiting={exiting}
           onConfirmCreateNew={() => beginCustomerExit({ focusSearch: true })}
-          orderCutoffHourAr={orderCutoffHourAr}
         />
       ) : (
         <p className="text-sm text-neutral-500">
