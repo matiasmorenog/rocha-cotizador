@@ -85,7 +85,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       aria-labelledby="rochi-chat-title"
     >
       <header className="rochi-chat-header flex items-center gap-2 border-b px-3 py-2">
-        <RochiAvatar state={avatarState} size={32} />
+        <RochiAvatar state={avatarState} size={48} />
         <div className="min-w-0 flex-1">
           <h2 id="rochi-chat-title" className="rochi-chat-title text-sm font-semibold">
             Rochi
@@ -112,7 +112,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       >
         {messages.length === 0 ? (
           <div className="rochi-chat-row rochi-chat-row--assistant">
-            <RochiAvatar state="idle" size={28} />
+            <RochiAvatar state="idle" size={40} />
             <div className="rochi-chat-bubble rochi-chat-bubble--assistant">
               <p>
                 Hola — puedo llevarte a una sección, buscar clientes/productos,
@@ -196,7 +196,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
                 isUser ? "rochi-chat-row--user" : "rochi-chat-row--assistant",
               )}
             >
-              {!isUser ? <RochiAvatar state="idle" size={28} /> : null}
+              {!isUser ? <RochiAvatar state="idle" size={40} /> : null}
               <div
                 className={cn(
                   "rochi-chat-bubble",
@@ -213,7 +213,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
 
         {status === "submitted" ? (
           <div className="rochi-chat-row rochi-chat-row--assistant">
-            <RochiAvatar state="thinking" size={28} />
+            <RochiAvatar state="thinking" size={40} />
             <div className="rochi-chat-bubble rochi-chat-bubble--assistant rochi-chat-muted flex items-center gap-2 text-xs">
               <Spinner className="h-3.5 w-3.5" />
               Pensando…
