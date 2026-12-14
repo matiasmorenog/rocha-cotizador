@@ -5,14 +5,18 @@
 
 import {
   ROCHI_MAX_CHARS,
+  ROCHI_MAX_CHARS_WITH_ATTACHMENT,
   ROCHI_MODEL_DEFAULT,
+  ROCHI_VISION_MODEL_DEFAULT,
   ROCHI_RATE_LIMIT,
   ROCHI_RATE_WINDOW_MS,
 } from "@/lib/rochi/constants";
 
 export {
   ROCHI_MAX_CHARS,
+  ROCHI_MAX_CHARS_WITH_ATTACHMENT,
   ROCHI_MODEL_DEFAULT,
+  ROCHI_VISION_MODEL_DEFAULT,
   ROCHI_RATE_LIMIT,
   ROCHI_RATE_WINDOW_MS,
 };
@@ -30,4 +34,16 @@ export function isRochiEnabled(): boolean {
 export function rochiModelId(): string {
   const raw = process.env.ROCHI_MODEL?.trim();
   return raw || ROCHI_MODEL_DEFAULT;
+}
+
+/**
+ * Multimodal model for attachment OCR (photos / PDF).
+ * Falls back to ROCHI_MODEL. Prefer a Gateway model that accepts
+ * image + application/pdf (e.g. google/gemini-2.5-flash) when using PDFs.
+ */
+export function rochiVisionModelId(): string {
+  const raw = process.env.ROCHI_VISION_MODEL?.trim();
+  if (raw) return raw;
+  const chat = process.env.ROCHI_MODEL?.trim();
+  return chat || ROCHI_VISION_MODEL_DEFAULT;
 }

@@ -11,12 +11,16 @@ import {
   ROCHI_MAX_CHARS,
   rochiModelId,
 } from "@/lib/rochi/flag";
-import { ROCHI_MAX_STEPS } from "@/lib/rochi/constants";
+import {
+  ROCHI_MAX_CHARS_WITH_ATTACHMENT,
+  ROCHI_MAX_STEPS,
+} from "@/lib/rochi/constants";
+import { enrichMessagesWithAttachments } from "@/lib/rochi/enrich-messages-with-attachments";
 import { takeRochiRateLimit } from "@/lib/rochi/rate-limit";
 import { ROCHI_SYSTEM_PROMPT } from "@/lib/rochi/system-prompt";
 import { createRochiTools } from "@/lib/rochi/tools";
 
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 export async function POST(req: Request) {
   if (!isRochiEnabled()) {
@@ -67,18 +71,53 @@ export async function POST(req: Request) {
     return Response.json({ error: "Sin mensajes" }, { status: 400 });
   }
 
-  const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  const enriched = await enrichMessagesWithAttachments(messages);
+  if (!enriched.ok) {
+    return Response.json(
+      { error: enriched.error },
+      { status: enriched.status },
+    );
+  }
+
+  const modelMessages = enriched.messages;
+
+  const rawLastUser = [...messages].reverse().find((m) => m.role === "user");
+  const hadAttachments = Boolean(
+    rawLastUser?.parts?.some((p) => p.type === "file"),
+  );
+  const lastUser = [...modelMessages].reverse().find((m) => m.role === "user");
   if (lastUser) {
-    const text = lastUser.parts
-      ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
-      .map((p) => p.text)
-      .join("") ?? "";
-    if (text.length > ROCHI_MAX_CHARS) {
+    const text =
+      lastUser.parts
+        ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
+        .map((p) => p.text)
+        .join("") ?? "";
+    const maxChars = hadAttachments
+      ? ROCHI_MAX_CHARS_WITH_ATTACHMENT
+      : ROCHI_MAX_CHARS;
+    if (!hadAttachments && text.length > ROCHI_MAX_CHARS) {
       return Response.json(
         {
           error: `El mensaje supera el máximo de ${ROCHI_MAX_CHARS} caracteres`,
         },
         { status: 413 },
+      );
+    }
+    if (text.length > maxChars) {
+      return Response.json(
+        {
+          error: `El mensaje (incluye OCR del adjunto) supera el máximo de ${maxChars} caracteres`,
+        },
+        { status: 413 },
+      );
+    }
+    if (!text.trim()) {
+      return Response.json(
+        {
+          error:
+            "Mensaje vacío. Escribí algo o adjuntá una foto/PDF del pedido.",
+        },
+        { status: 400 },
       );
     }
   }
@@ -89,7 +128,7 @@ export async function POST(req: Request) {
   const result = streamText({
     model: gateway(rochiModelId()),
     system: ROCHI_SYSTEM_PROMPT,
-    messages: await convertToModelMessages(messages, { tools }),
+    messages: await convertToModelMessages(modelMessages, { tools }),
     tools,
     stopWhen: stepCountIs(ROCHI_MAX_STEPS),
   });
