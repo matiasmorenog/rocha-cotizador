@@ -9,8 +9,15 @@ import {
   parseArgentinaDateOnlyStart,
   parseArgentinaDateOnlyEndExclusive,
 } from "@/lib/argentina-time";
+import {
+  effectiveDiscountPriceListId,
+  getPriceListUnitPricesByProductId,
+} from "@/lib/price-list-resolve";
+import { unitPriceForProduct } from "@/lib/pricing";
+import { getActiveProductsBase } from "@/lib/products-cache";
 import { quoteStatusLabel } from "@/lib/quote-status";
 import { foldSearchText } from "@/lib/search-fold";
+import { rankRochiProducts } from "@/lib/rochi/search";
 import { z } from "zod";
 
 export const rochiQueryIntentSchema = z.discriminatedUnion("intent", [
@@ -37,6 +44,21 @@ export const rochiQueryIntentSchema = z.discriminatedUnion("intent", [
     intent: z.literal("quotes_by_status"),
     fromYmd: z.string().nullable(),
     toYmd: z.string().nullable(),
+  }),
+  /** List unit price for a product (optional customer for their price list). */
+  z.object({
+    intent: z.literal("product_price"),
+    productQuery: z.string().min(1),
+    customerQuery: z.string().nullable(),
+  }),
+  /** Payment/delivery terms + list name for a customer. */
+  z.object({
+    intent: z.literal("customer_terms"),
+    customerQuery: z.string().min(1),
+  }),
+  /** Global order cutoff hour (Argentina). */
+  z.object({
+    intent: z.literal("order_cutoff"),
   }),
 ]);
 
@@ -85,6 +107,11 @@ async function findCustomerByQuery(customerQuery: string) {
       code: true,
       name: true,
       nameNote: true,
+      paymentTerms: true,
+      deliveryHours: true,
+      notes: true,
+      priceListId: true,
+      priceList: { select: { name: true, isBase: true } },
     },
   });
 
@@ -258,6 +285,118 @@ export async function runRochiQuery(
           statusLabel: quoteStatusLabel(g.status),
           count: g._count._all,
         })),
+      };
+    }
+    case "product_price": {
+      const products = await getActiveProductsBase();
+      const ranked = rankRochiProducts(
+        products.map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          rubro: p.rubro,
+          basePrice: Number(p.basePrice),
+          available: true,
+        })),
+        intent.productQuery,
+        5,
+      );
+      if (ranked.length === 0) {
+        return {
+          intent: "product_price",
+          error: `No encontré producto para "${intent.productQuery}"`,
+        };
+      }
+      const top = ranked[0]!;
+      const productRow = products.find((p) => p.id === top.id);
+      if (!productRow) {
+        return {
+          intent: "product_price",
+          error: `No encontré producto para "${intent.productQuery}"`,
+        };
+      }
+
+      let customer: Awaited<ReturnType<typeof findCustomerByQuery>> = null;
+      if (intent.customerQuery?.trim()) {
+        customer = await findCustomerByQuery(intent.customerQuery);
+        if (!customer) {
+          return {
+            intent: "product_price",
+            error: `No encontré cliente para "${intent.customerQuery}"`,
+            productHint: { code: top.code, name: top.name },
+          };
+        }
+      }
+
+      const discountListId = customer
+        ? await effectiveDiscountPriceListId(customer.priceListId)
+        : null;
+      const listPrices = discountListId
+        ? await getPriceListUnitPricesByProductId(discountListId)
+        : null;
+      const listPrice = listPrices?.get(productRow.id) ?? null;
+      const unitPrice = Number(
+        unitPriceForProduct(productRow.basePrice, listPrice),
+      );
+
+      return {
+        intent: "product_price",
+        product: {
+          code: productRow.code,
+          name: productRow.name,
+          rubro: productRow.rubro,
+        },
+        customer: customer
+          ? {
+              code: customer.code,
+              name: customer.name,
+              priceListName: customer.priceList?.name ?? "Precio base",
+            }
+          : null,
+        unitPrice,
+        priceSource: discountListId ? "customer_list" : "base",
+        alternatives: ranked.slice(1).map((p) => ({
+          code: p.code,
+          name: p.name,
+        })),
+      };
+    }
+    case "customer_terms": {
+      const customer = await findCustomerByQuery(intent.customerQuery);
+      if (!customer) {
+        return {
+          intent: "customer_terms",
+          error: `No encontré cliente para "${intent.customerQuery}"`,
+        };
+      }
+      const settings = await db.businessSettings.findUnique({
+        where: { id: 1 },
+        select: { orderCutoffHourAr: true },
+      });
+      return {
+        intent: "customer_terms",
+        customer: {
+          code: customer.code,
+          name: customer.name,
+          nameNote: customer.nameNote,
+          priceListName: customer.priceList?.name ?? "Precio base",
+          paymentTerms: customer.paymentTerms,
+          deliveryHours: customer.deliveryHours,
+          notes: customer.notes,
+        },
+        orderCutoffHourAr: settings?.orderCutoffHourAr ?? null,
+      };
+    }
+    case "order_cutoff": {
+      const settings = await db.businessSettings.findUnique({
+        where: { id: 1 },
+        select: { orderCutoffHourAr: true, whatsappNotifyPhone: true },
+      });
+      return {
+        intent: "order_cutoff",
+        orderCutoffHourAr: settings?.orderCutoffHourAr ?? 16,
+        timezone: "America/Argentina/Buenos_Aires",
+        note: "Antes del corte → entrega mínima día siguiente (regla de negocio).",
       };
     }
     default: {

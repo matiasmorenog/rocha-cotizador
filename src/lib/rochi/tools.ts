@@ -147,7 +147,7 @@ export function createRochiTools(opts: {
 
     queryAppData: tool({
       description:
-        "Consultas de solo lectura sobre cotizaciones/clientes. Intents fijos (quotes_count, customer_last_quote, quote_by_number, quotes_by_status). Nunca SQL.",
+        "Consultas de solo lectura. Intents fijos: quotes_count, customer_last_quote, quote_by_number, quotes_by_status, product_price (precio lista/base), customer_terms (pago/entrega/lista), order_cutoff. Nunca SQL ni inventes precios.",
       inputSchema: z.object({
         query: rochiQueryIntentSchema,
       }),
