@@ -1188,13 +1188,13 @@ export function SkeletonAdminStockPage() {
 
 export function SkeletonAdminNewQuoteBody() {
   return (
-    <>
+    <div className="space-y-6">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <Skeleton className="h-4 w-16" />
         <Skeleton className="mt-2 h-10 w-full rounded-md" />
       </div>
       <Skeleton className="h-4 w-72" />
-    </>
+    </div>
   );
 }
 
