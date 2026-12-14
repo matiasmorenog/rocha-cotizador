@@ -938,18 +938,18 @@ export function SkeletonAdminShellPage() {
       label="Cargando admin"
       className="admin-shell min-h-[min(70vh,36rem)]"
     >
-      {/* Desktop sidebar bones — match live AdminNav white card */}
+      {/* Desktop sidebar bones — match live AdminNav (gap-1, h-8 / py-1.5 links) */}
       <div
         className="admin-desktop-sidebar rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
         aria-hidden
       >
-        <div className="mb-5 space-y-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-3 w-36" />
+        <div className="mb-3 border-b border-neutral-200 pb-3">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-1.5 h-3 w-36" />
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-1">
           {Array.from({ length: 7 }, (_, i) => (
-            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+            <Skeleton key={i} className="h-8 w-full rounded-md" />
           ))}
         </div>
       </div>
