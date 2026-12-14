@@ -3,23 +3,26 @@
  *
  * ## Trigger map (exact)
  *
- * | Kind    | Character                                      | Fires when… |
- * |---------|------------------------------------------------|-------------|
- * | `form`  | Whoosh — **open ≠ close** (rise/swell vs fall) | Draft modals; inline create/edit forms (usuarios, clientes, pagos); remito edit chrome |
- * | `panel` | Softer whoosh — open ≠ close                   | **Mobile drawers only** (admin + customer) |
- * | `micro` | Soft tick                                      | Selects, date pickers, column/KPI pickers, product/customer float lists, draft chip, Switch, import feedback |
+ * | Kind      | Character                                      | Fires when… |
+ * |-----------|------------------------------------------------|-------------|
+ * | `form`    | Whoosh — **open ≠ close** (rise/swell vs fall) | Draft modals; inline create/edit forms (usuarios, clientes, pagos); remito edit chrome. Close skipped when discard plays. |
+ * | `panel`   | Softer whoosh — open ≠ close                   | **Mobile drawers only** (admin + customer) |
+ * | `discard` | Trash crumple/drop (≠ form close)              | Botón **Descartar** on draft modals (cotización / producto / cliente / stock) |
+ * | `cash`    | Soft cha-ching / register                      | Confirmar cotización OK (`Confirmar y ver remito` / `Confirmar y crear nuevo`) |
+ * | `micro`   | Soft tick                                      | Selects, date pickers, column/KPI pickers, product/customer float lists, draft chip, Switch, import feedback |
  *
  * No whoosh on: config tabs, Excel expand, cotizaciones list↔nueva, quote unit
  * toggles, remito weigh panel.
  *
  * Wired via `useExitPresence(..., { sound })` on closed→open / open→exiting
- * (skips first mount). Mute: header speaker beside dark mode → `localStorage`
- * `rocha-ui-soft-sound=off`. Silent if reduced-motion or AudioContext locked.
+ * (skips first mount), plus explicit discard/cash calls. Mute: header speaker
+ * beside dark mode → `localStorage` `rocha-ui-soft-sound=off`. Silent if
+ * reduced-motion or AudioContext locked.
  *
  * Best-effort: browsers may block until a user gesture unlocks AudioContext.
  */
 
-export type UiSoftSoundKind = "form" | "panel" | "micro";
+export type UiSoftSoundKind = "form" | "panel" | "micro" | "discard" | "cash";
 
 type SoftDirection = "open" | "close";
 
@@ -29,6 +32,8 @@ export const UI_SOFT_SOUND_EVENT = "rocha-ui-soft-sound-change";
 let audioCtx: AudioContext | null = null;
 let unlockBound = false;
 let lastPlayAt = 0;
+/** After discard, skip the following form-close whoosh (same gesture). */
+let skipFormCloseUntil = 0;
 
 /** true = sounds on (default). */
 export function readUiSoftSoundEnabled(): boolean {
@@ -66,6 +71,8 @@ const PEAK = {
   form: 0.2,
   panel: 0.16,
   micro: 0.1,
+  discard: 0.18,
+  cash: 0.22,
 } as const;
 
 /** Avoid click-spam when several overlays flip in the same gesture. */
@@ -116,6 +123,35 @@ export function bindUiSoftSoundUnlock(): () => void {
   };
 }
 
+function tone(
+  ctx: AudioContext,
+  {
+    freq,
+    at,
+    dur,
+    peak,
+    type = "sine",
+  }: {
+    freq: number;
+    at: number;
+    dur: number;
+    peak: number;
+    type?: OscillatorType;
+  },
+): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, at);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.01, dur * 0.15));
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(at);
+  osc.stop(at + dur + 0.02);
+}
+
 /** Micro tick only — short triangle. */
 function microTick(
   ctx: AudioContext,
@@ -129,17 +165,83 @@ function microTick(
     peak: number;
   },
 ): void {
-  const osc = ctx.createOscillator();
+  tone(ctx, { freq, at, dur: 0.055, peak, type: "triangle" });
+}
+
+/**
+ * Trash crumple/drop — bursty noise fall + soft thud. Not a whoosh.
+ */
+function discardCrumple(ctx: AudioContext, at: number, peak: number): void {
+  const sampleRate = ctx.sampleRate;
+  const dur = 0.22;
+  const length = Math.max(1, Math.floor(sampleRate * dur));
+  const buffer = ctx.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < length; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.035 * white) / 1.035;
+    const t = i / length;
+    // Crumple: irregular amplitude, dies quickly.
+    const flutter = 0.55 + 0.45 * Math.sin(t * 40 + white * 2);
+    const env = Math.pow(1 - t, 1.6) * flutter;
+    data[i] = last * 5.5 * env;
+  }
+
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  const band = ctx.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 1.2;
+  band.frequency.setValueAtTime(900, at);
+  band.frequency.exponentialRampToValueAtTime(140, at + dur);
+
   const gain = ctx.createGain();
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(freq, at);
-  gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(peak, at + 0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.055);
-  osc.connect(gain);
+  gain.gain.setValueAtTime(peak, at);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+
+  src.connect(band);
+  band.connect(gain);
   gain.connect(ctx.destination);
-  osc.start(at);
-  osc.stop(at + 0.07);
+  src.start(at);
+  src.stop(at + dur + 0.02);
+
+  // Soft paper drop thud.
+  tone(ctx, {
+    freq: 95,
+    at: at + 0.04,
+    dur: 0.12,
+    peak: peak * 0.45,
+    type: "sine",
+  });
+}
+
+/**
+ * Soft cha-ching — two bright notes + tiny metallic shimmer (register).
+ */
+function cashChing(ctx: AudioContext, at: number, peak: number): void {
+  tone(ctx, {
+    freq: 1318, // E6
+    at,
+    dur: 0.09,
+    peak: peak * 0.85,
+    type: "triangle",
+  });
+  tone(ctx, {
+    freq: 1760, // A6
+    at: at + 0.07,
+    dur: 0.16,
+    peak,
+    type: "triangle",
+  });
+  // Soft high shimmer (not harsh).
+  tone(ctx, {
+    freq: 2637,
+    at: at + 0.09,
+    dur: 0.1,
+    peak: peak * 0.22,
+    type: "sine",
+  });
 }
 
 /**
@@ -170,11 +272,10 @@ function softNoiseWhoosh(
   for (let i = 0; i < length; i++) {
     const white = Math.random() * 2 - 1;
     last = (last + 0.02 * white) / 1.02;
-    // Open: swell front-loaded; close: reverse window (energy at start, fall away).
     const t = i / Math.max(1, length - 1);
     const env = open
-      ? Math.sin((Math.PI * t) / 2) // 0→1 swell
-      : Math.cos((Math.PI * t) / 2); // 1→0 fall
+      ? Math.sin((Math.PI * t) / 2)
+      : Math.cos((Math.PI * t) / 2);
     data[i] = last * 4.5 * Math.max(0.0001, env);
   }
 
@@ -185,7 +286,6 @@ function softNoiseWhoosh(
   band.type = "bandpass";
   band.Q.value = kind === "form" ? 0.5 : 0.65;
 
-  // Open: low → high rise. Close: high → low fall (clearly reversed).
   const formOpen = { f0: 220, f1: 1600, lp0: 1200, lp1: 3600 };
   const formClose = { f0: 1600, f1: 160, lp0: 3600, lp1: 700 };
   const panelOpen = { f0: 260, f1: 1200, lp0: 1400, lp1: 2800 };
@@ -216,7 +316,6 @@ function softNoiseWhoosh(
 
   const gain = ctx.createGain();
   if (open) {
-    // Slow swell → hold briefly → soft release.
     const attack = dur * 0.38;
     const hold = dur * 0.55;
     gain.gain.setValueAtTime(0.0001, at);
@@ -224,7 +323,6 @@ function softNoiseWhoosh(
     gain.gain.setValueAtTime(peak, at + hold);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
   } else {
-    // Quick presence then reverse fall (mirror of open).
     const drop = dur * 0.22;
     gain.gain.setValueAtTime(peak, at);
     gain.gain.setValueAtTime(peak * 0.85, at + drop);
@@ -242,16 +340,25 @@ function softNoiseWhoosh(
 /**
  * Play a soft open/close cue. Silent when muted, reduced-motion, locked
  * autoplay, or another soft cue just fired.
+ *
+ * `discard` / `cash` ignore direction (one-shot).
  */
 export function playUiSoftSound(
   kind: UiSoftSoundKind,
-  direction: SoftDirection,
+  direction: SoftDirection = "open",
 ): void {
   try {
     if (!readUiSoftSoundEnabled()) return;
     if (prefersReducedMotion()) return;
+
+    if (kind === "form" && direction === "close" && Date.now() < skipFormCloseUntil) {
+      return;
+    }
+
     const nowMs = Date.now();
-    if (nowMs - lastPlayAt < MIN_GAP_MS) return;
+    if (nowMs - lastPlayAt < MIN_GAP_MS && kind !== "discard" && kind !== "cash") {
+      return;
+    }
 
     const ctx = getCtx();
     if (!ctx) return;
@@ -271,6 +378,17 @@ export function playUiSoftSound(
         at: t0,
         peak,
       });
+      return;
+    }
+
+    if (kind === "discard") {
+      skipFormCloseUntil = Date.now() + 450;
+      discardCrumple(ctx, t0, peak);
+      return;
+    }
+
+    if (kind === "cash") {
+      cashChing(ctx, t0, peak);
       return;
     }
 

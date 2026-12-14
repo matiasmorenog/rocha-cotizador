@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useExitPresence } from "@/hooks/use-exit-presence";
 import { useIsClient } from "@/hooks/use-is-client";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 
 export type DraftSessionInfo = {
   pending: boolean;
@@ -101,6 +102,12 @@ export function useDraftSession({
     else setOpenInternal(false);
   }, [controlled, onOpenChange, setSessionActive]);
 
+  /** Draft Descartar — trash crumple, then end (suppresses form-close whoosh). */
+  const discardSession = useCallback(() => {
+    playUiSoftSound("discard");
+    endSession();
+  }, [endSession]);
+
   useEffect(() => {
     if (!open) return;
     function onKey(e: KeyboardEvent) {
@@ -125,6 +132,7 @@ export function useDraftSession({
     sessionActive,
     minimize,
     endSession,
+    discardSession,
     showShell,
     showChip,
     present,

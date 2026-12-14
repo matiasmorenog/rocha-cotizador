@@ -50,6 +50,7 @@ export function AdminNewQuoteModal({
     setOpen: setSessionOpen,
     minimize,
     endSession,
+    discardSession,
     showShell,
     showChip,
     exiting,
@@ -66,7 +67,7 @@ export function AdminNewQuoteModal({
   function discardDraft() {
     clearLines();
     clearAdminNewQuote();
-    endSession();
+    discardSession();
   }
 
   const chipSubtitle = customer

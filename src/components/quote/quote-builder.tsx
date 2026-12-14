@@ -44,6 +44,7 @@ import {
   ArNumberInput,
   ArNumberValueInput,
 } from "@/components/ui/ar-number-input";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 
 /** Keep in sync with `.quote-panel-enter` duration in globals.css */
 const QUOTE_PANEL_ENTER_MS = 200;
@@ -240,6 +241,7 @@ export function QuoteBuilder({
       return;
     }
     const data = await res.json();
+    playUiSoftSound("cash");
 
     if (typeof data.whatsappUrl === "string" && data.whatsappUrl) {
       window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
