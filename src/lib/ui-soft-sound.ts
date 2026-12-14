@@ -2,15 +2,47 @@
  * Soft UI transition sounds (Web Audio — no assets / deps).
  * Quiet whooshes + ticks for forms, panels, and micro overlays.
  * Best-effort: browsers may block until a user gesture unlocks AudioContext.
+ * Mute preference: localStorage `rocha-ui-soft-sound` = `off` | unset/on.
  */
 
 export type UiSoftSoundKind = "form" | "panel" | "micro";
 
 type SoftDirection = "open" | "close";
 
+export const UI_SOFT_SOUND_STORAGE_KEY = "rocha-ui-soft-sound";
+export const UI_SOFT_SOUND_EVENT = "rocha-ui-soft-sound-change";
+
 let audioCtx: AudioContext | null = null;
 let unlockBound = false;
 let lastPlayAt = 0;
+
+/** true = sounds on (default). */
+export function readUiSoftSoundEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return localStorage.getItem(UI_SOFT_SOUND_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+export function persistUiSoftSoundEnabled(enabled: boolean): void {
+  try {
+    if (enabled) localStorage.removeItem(UI_SOFT_SOUND_STORAGE_KEY);
+    else localStorage.setItem(UI_SOFT_SOUND_STORAGE_KEY, "off");
+  } catch {
+    // storage blocked — preference stays in-memory for this tab only via event.
+  }
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(UI_SOFT_SOUND_EVENT));
+  }
+}
+
+export function toggleUiSoftSoundEnabled(): boolean {
+  const next = !readUiSoftSoundEnabled();
+  persistUiSoftSoundEnabled(next);
+  return next;
+}
 
 /** Soft UI must stay well under the admin notification chime (~0.65). */
 const PEAK = {
@@ -141,14 +173,15 @@ function softNoiseWhoosh(
 }
 
 /**
- * Play a soft open/close cue. Silent when reduced-motion, locked autoplay,
- * or another soft cue just fired.
+ * Play a soft open/close cue. Silent when muted, reduced-motion, locked
+ * autoplay, or another soft cue just fired.
  */
 export function playUiSoftSound(
   kind: UiSoftSoundKind,
   direction: SoftDirection,
 ): void {
   try {
+    if (!readUiSoftSoundEnabled()) return;
     if (prefersReducedMotion()) return;
     const nowMs = Date.now();
     if (nowMs - lastPlayAt < MIN_GAP_MS) return;
