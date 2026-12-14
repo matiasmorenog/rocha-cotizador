@@ -15,7 +15,7 @@ type RochiAvatarProps = {
  * Cache-bust so local/dev never sticks on old option-a/b bocetos.
  * Bump when Approved raster changes.
  */
-const ROCHI_SVG_REV = "approved-v4";
+const ROCHI_SVG_REV = "approved-v5";
 
 /**
  * Canonical Approved medialuna — crop from `rochi-concept-approved.jpg`.
