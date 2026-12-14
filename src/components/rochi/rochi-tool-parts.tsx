@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { applyRochiQuoteDraftProposal } from "@/lib/rochi/apply-quote-client";
+import { scheduleRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { mapRochiNavigate } from "@/lib/rochi/navigate";
 import type { RochiQuoteDraftProposal } from "@/lib/rochi/prepare-quote-draft";
 import { useRouteLoading } from "@/lib/route-loading-context";
@@ -95,8 +96,8 @@ export function useRochiNavigateAction() {
   const { startLoading } = useRouteLoading();
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
 
-  return (section: string) => {
-    const mapped = mapRochiNavigate(section);
+  return (section: string, target?: string | null) => {
+    const mapped = mapRochiNavigate(section, target);
     if ("error" in mapped) {
       return { ok: false as const, error: mapped.error };
     }
@@ -109,10 +110,16 @@ export function useRochiNavigateAction() {
         startLoading(mapped.href);
         router.push(mapped.href);
       }
+      scheduleRochiHighlight(mapped.highlightTarget);
       return { ok: true as const, ...mapped };
     }
-    startLoading(mapped.href);
-    router.push(mapped.href);
+
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== mapped.href) {
+      startLoading(mapped.href);
+      router.push(mapped.href);
+    }
+    scheduleRochiHighlight(mapped.highlightTarget);
     return { ok: true as const, ...mapped };
   };
 }

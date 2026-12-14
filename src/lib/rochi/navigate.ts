@@ -21,17 +21,28 @@ export const ROCHI_ADMIN_SECTIONS = [
 
 export type RochiAdminSection = (typeof ROCHI_ADMIN_SECTIONS)[number];
 
+/** DOM targets marked with `data-rochi-target` for temporary emphasize. */
+export const ROCHI_HIGHLIGHT_TARGETS = [
+  "change-password",
+  "change-email",
+  "passkeys",
+] as const;
+
+export type RochiHighlightTarget = (typeof ROCHI_HIGHLIGHT_TARGETS)[number];
+
 export type RochiNavigateResult = {
   section: RochiAdminSection;
   href: string;
   label: string;
   /** Client should open the Nueva cotización draft modal instead of (or after) nav. */
   openNewQuoteModal: boolean;
+  /** Optional control to pulse/shake after navigation. */
+  highlightTarget: RochiHighlightTarget | null;
 };
 
 const SECTION_MAP: Record<
   RochiAdminSection,
-  Omit<RochiNavigateResult, "section">
+  Omit<RochiNavigateResult, "section" | "highlightTarget">
 > = {
   dashboard: {
     href: "/admin",
@@ -100,16 +111,49 @@ const SECTION_MAP: Record<
   },
 };
 
-/** Fold free-text aliases into a known section key. */
-export function resolveRochiAdminSection(
-  raw: string,
-): RochiAdminSection | null {
-  const t = raw
+type DeepTargetDef = {
+  section: RochiAdminSection;
+  /** Path+query override when the default section href is not enough. */
+  href: string;
+  highlightTarget: RochiHighlightTarget;
+  label: string;
+};
+
+/** Deep links that also emphasize a control on the destination page. */
+const DEEP_TARGETS: Record<RochiHighlightTarget, DeepTargetDef> = {
+  "change-password": {
+    section: "configuracion",
+    href: "/admin/configuracion?tab=cuenta",
+    highlightTarget: "change-password",
+    label: "Cambiar contraseña",
+  },
+  "change-email": {
+    section: "configuracion",
+    href: "/admin/configuracion?tab=cuenta",
+    highlightTarget: "change-email",
+    label: "Cambiar email",
+  },
+  passkeys: {
+    section: "configuracion",
+    href: "/admin/configuracion?tab=cuenta",
+    highlightTarget: "passkeys",
+    label: "Acceso biométrico",
+  },
+};
+
+function normalizeAlias(raw: string): string {
+  return raw
     .trim()
     .toLowerCase()
     .normalize("NFD")
     .replace(/\p{M}/gu, "");
+}
 
+/** Fold free-text aliases into a known section key. */
+export function resolveRochiAdminSection(
+  raw: string,
+): RochiAdminSection | null {
+  const t = normalizeAlias(raw);
   if (!t) return null;
 
   for (const key of ROCHI_ADMIN_SECTIONS) {
@@ -141,15 +185,77 @@ export function resolveRochiAdminSection(
   return null;
 }
 
+/** Resolve a highlight/deep-target alias (password form, email, passkeys…). */
+export function resolveRochiHighlightTarget(
+  raw: string,
+): RochiHighlightTarget | null {
+  const t = normalizeAlias(raw);
+  if (!t) return null;
+
+  for (const key of ROCHI_HIGHLIGHT_TARGETS) {
+    if (key === t) return key;
+  }
+
+  const aliases: Array<[RegExp, RochiHighlightTarget]> = [
+    [
+      /^(change.?password|cambiar.?contrasena|contrasena|password|pin)$/,
+      "change-password",
+    ],
+    [/^(change.?email|cambiar.?email|email|correo)$/, "change-email"],
+    [
+      /^(passkeys?|biometr(ia|ico)|huella|face.?id|acceso.?biometrico)$/,
+      "passkeys",
+    ],
+  ];
+
+  for (const [re, target] of aliases) {
+    if (re.test(t)) return target;
+  }
+  return null;
+}
+
+/**
+ * Map section (and optional deep target) to href + highlight.
+ * If `sectionOrAlias` itself is a deep-target alias (e.g. "cambiar contraseña"),
+ * that wins even without an explicit `target`.
+ */
 export function mapRochiNavigate(
   sectionOrAlias: string,
+  targetOrAlias?: string | null,
 ): RochiNavigateResult | { error: string } {
+  const fromSectionAsTarget = resolveRochiHighlightTarget(sectionOrAlias);
+  const explicitTarget = targetOrAlias
+    ? resolveRochiHighlightTarget(targetOrAlias)
+    : null;
+  const deep = explicitTarget
+    ? DEEP_TARGETS[explicitTarget]
+    : fromSectionAsTarget
+      ? DEEP_TARGETS[fromSectionAsTarget]
+      : null;
+
+  if (deep) {
+    return {
+      section: deep.section,
+      href: deep.href,
+      label: deep.label,
+      openNewQuoteModal: false,
+      highlightTarget: deep.highlightTarget,
+    };
+  }
+
   const section = resolveRochiAdminSection(sectionOrAlias);
   if (!section) {
     return {
-      error: `Sección desconocida: "${sectionOrAlias}". Opciones: ${ROCHI_ADMIN_SECTIONS.join(", ")}`,
+      error: `Sección desconocida: "${sectionOrAlias}". Opciones: ${ROCHI_ADMIN_SECTIONS.join(", ")}. Targets: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
     };
   }
+
+  if (targetOrAlias && !explicitTarget) {
+    return {
+      error: `Target desconocido: "${targetOrAlias}". Opciones: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
+    };
+  }
+
   const mapped = SECTION_MAP[section];
-  return { section, ...mapped };
+  return { section, ...mapped, highlightTarget: null };
 }

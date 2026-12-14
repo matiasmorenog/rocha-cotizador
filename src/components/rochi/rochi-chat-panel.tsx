@@ -44,13 +44,14 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       async onToolCall({ toolCall }) {
         if (toolCall.dynamic) return;
         if (toolCall.toolName === "navigateAdmin") {
-          const section =
-            typeof toolCall.input === "object" &&
-            toolCall.input &&
-            "section" in toolCall.input
-              ? String((toolCall.input as { section: string }).section)
-              : "";
-          const result = navigate(section);
+          const inputObj =
+            typeof toolCall.input === "object" && toolCall.input
+              ? (toolCall.input as { section?: string; target?: string })
+              : {};
+          const section = String(inputObj.section ?? "");
+          const target =
+            typeof inputObj.target === "string" ? inputObj.target : undefined;
+          const result = navigate(section, target);
           addToolOutput({
             tool: "navigateAdmin",
             toolCallId: toolCall.toolCallId,
@@ -83,16 +84,13 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       aria-modal="false"
       aria-labelledby="rochi-chat-title"
     >
-      <header className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
+      <header className="rochi-chat-header flex items-center gap-2 border-b px-3 py-2">
         <RochiAvatar state={avatarState} size={32} />
         <div className="min-w-0 flex-1">
-          <h2
-            id="rochi-chat-title"
-            className="text-sm font-semibold text-neutral-900 dark:text-neutral-50"
-          >
+          <h2 id="rochi-chat-title" className="rochi-chat-title text-sm font-semibold">
             Rochi
           </h2>
-          <p className="text-[11px] text-neutral-500">Asistente del admin</p>
+          <p className="rochi-chat-subtitle text-[11px]">Asistente del admin</p>
         </div>
         <Button
           type="button"
@@ -110,122 +108,138 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
 
       <div
         ref={scrollerRef}
-        className="flex-1 space-y-3 overflow-y-auto px-3 py-3 text-sm"
+        className="rochi-chat-scroller flex-1 space-y-2.5 overflow-y-auto px-3 py-3 text-sm"
       >
         {messages.length === 0 ? (
-          <p className="text-neutral-500">
-            Hola — puedo llevarte a una sección, buscar clientes/productos,
-            armar un borrador de cotización desde un mensaje, o responder
-            consultas de solo lectura.
-          </p>
+          <div className="rochi-chat-row rochi-chat-row--assistant">
+            <RochiAvatar state="idle" size={28} />
+            <div className="rochi-chat-bubble rochi-chat-bubble--assistant">
+              <p>
+                Hola — puedo llevarte a una sección, buscar clientes/productos,
+                armar un borrador de cotización desde un mensaje, o responder
+                consultas de solo lectura.
+              </p>
+            </div>
+          </div>
         ) : null}
 
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={cn(
-              "rounded-lg px-2.5 py-2",
-              message.role === "user"
-                ? "ml-6 bg-[color-mix(in_srgb,#b74723_12%,transparent)]"
-                : "mr-4 bg-neutral-100 dark:bg-neutral-800/80",
-            )}
-          >
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-              {message.role === "user" ? "Vos" : "Rochi"}
-            </p>
-            {message.parts.map((part, index) => {
-              if (part.type === "text") {
-                return (
-                  <p
-                    key={`${message.id}-t-${index}`}
-                    className="whitespace-pre-wrap text-neutral-800 dark:text-neutral-100"
-                  >
-                    {part.text}
-                  </p>
-                );
-              }
-
-              if (part.type === "tool-prepareQuoteDraft") {
-                if (part.state === "output-available") {
-                  const out = part.output as { error?: string };
-                  if (out?.error) {
+        {messages.map((message) => {
+          const isUser = message.role === "user";
+          return (
+            <div
+              key={message.id}
+              className={cn(
+                "rochi-chat-row",
+                isUser ? "rochi-chat-row--user" : "rochi-chat-row--assistant",
+              )}
+            >
+              {!isUser ? <RochiAvatar state="idle" size={28} /> : null}
+              <div
+                className={cn(
+                  "rochi-chat-bubble",
+                  isUser
+                    ? "rochi-chat-bubble--user"
+                    : "rochi-chat-bubble--assistant",
+                )}
+              >
+                {message.parts.map((part, index) => {
+                  if (part.type === "text") {
                     return (
                       <p
-                        key={part.toolCallId}
-                        className="text-xs text-red-600"
+                        key={`${message.id}-t-${index}`}
+                        className="whitespace-pre-wrap"
                       >
-                        {out.error}
+                        {part.text}
                       </p>
                     );
                   }
-                  const draft = asQuoteDraftProposal(part.output);
-                  if (!draft) {
+
+                  if (part.type === "tool-prepareQuoteDraft") {
+                    if (part.state === "output-available") {
+                      const out = part.output as { error?: string };
+                      if (out?.error) {
+                        return (
+                          <p
+                            key={part.toolCallId}
+                            className="text-xs text-red-600"
+                          >
+                            {out.error}
+                          </p>
+                        );
+                      }
+                      const draft = asQuoteDraftProposal(part.output);
+                      if (!draft) {
+                        return (
+                          <p
+                            key={part.toolCallId}
+                            className="rochi-chat-muted text-xs"
+                          >
+                            No se pudo armar el borrador.
+                          </p>
+                        );
+                      }
+                      return (
+                        <RochiQuoteDraftConfirm
+                          key={part.toolCallId}
+                          draft={draft}
+                        />
+                      );
+                    }
                     return (
                       <p
                         key={part.toolCallId}
-                        className="text-xs text-neutral-500"
+                        className="rochi-chat-muted text-xs"
                       >
-                        No se pudo armar el borrador.
+                        Preparando borrador…
                       </p>
                     );
                   }
-                  return (
-                    <RochiQuoteDraftConfirm
-                      key={part.toolCallId}
-                      draft={draft}
-                    />
-                  );
-                }
-                return (
-                  <p
-                    key={part.toolCallId}
-                    className="text-xs text-neutral-500"
-                  >
-                    Preparando borrador…
-                  </p>
-                );
-              }
 
-              if (part.type.startsWith("tool-")) {
-                const label = part.type.replace(/^tool-/, "");
-                if (
-                  "state" in part &&
-                  (part.state === "input-streaming" ||
-                    part.state === "input-available")
-                ) {
-                  return (
-                    <p
-                      key={part.toolCallId}
-                      className="text-xs text-neutral-500"
-                    >
-                      {label}…
-                    </p>
-                  );
-                }
-                if ("state" in part && part.state === "output-available") {
-                  return (
-                    <details
-                      key={part.toolCallId}
-                      className="mt-1 text-xs text-neutral-500"
-                    >
-                      <summary>{label}</summary>
-                      <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words">
-                        {JSON.stringify(part.output, null, 2)}
-                      </pre>
-                    </details>
-                  );
-                }
-              }
+                  if (part.type.startsWith("tool-")) {
+                    const label = part.type.replace(/^tool-/, "");
+                    if (
+                      "state" in part &&
+                      (part.state === "input-streaming" ||
+                        part.state === "input-available")
+                    ) {
+                      return (
+                        <p
+                          key={part.toolCallId}
+                          className="rochi-chat-muted text-xs"
+                        >
+                          {label}…
+                        </p>
+                      );
+                    }
+                    if ("state" in part && part.state === "output-available") {
+                      return (
+                        <details
+                          key={part.toolCallId}
+                          className="rochi-chat-muted mt-1 text-xs"
+                        >
+                          <summary>{label}</summary>
+                          <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words">
+                            {JSON.stringify(part.output, null, 2)}
+                          </pre>
+                        </details>
+                      );
+                    }
+                  }
 
-              return null;
-            })}
-          </div>
-        ))}
+                  return null;
+                })}
+              </div>
+            </div>
+          );
+        })}
 
         {status === "submitted" ? (
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <Spinner className="h-3.5 w-3.5" />
-            Pensando…
+          <div className="rochi-chat-row rochi-chat-row--assistant">
+            <RochiAvatar state="thinking" size={28} />
+            <div className="rochi-chat-bubble rochi-chat-bubble--assistant rochi-chat-muted flex items-center gap-2 text-xs">
+              <Spinner className="h-3.5 w-3.5" />
+              Pensando…
+            </div>
           </div>
         ) : null}
         {error ? (
@@ -236,7 +250,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       </div>
 
       <form
-        className="border-t border-neutral-200 p-2 dark:border-neutral-700"
+        className="rochi-chat-composer border-t p-2"
         onSubmit={(e) => {
           e.preventDefault();
           const trimmed = input.trim();
@@ -253,7 +267,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
             disabled={status !== "ready"}
             placeholder="Escribile a Rochi…"
             className={cn(
-              "h-9 min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-2.5 text-sm dark:border-neutral-600 dark:bg-neutral-900",
+              "rochi-chat-input h-9 min-w-0 flex-1 rounded-md border px-2.5 text-sm",
               FOCUS_BRAND_BORDER,
             )}
             maxLength={ROCHI_MAX_CHARS}

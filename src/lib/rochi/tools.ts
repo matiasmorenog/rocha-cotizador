@@ -8,7 +8,11 @@ import { tool } from "ai";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getActiveProductsBase } from "@/lib/products-cache";
-import { mapRochiNavigate, ROCHI_ADMIN_SECTIONS } from "@/lib/rochi/navigate";
+import {
+  mapRochiNavigate,
+  ROCHI_ADMIN_SECTIONS,
+  ROCHI_HIGHLIGHT_TARGETS,
+} from "@/lib/rochi/navigate";
 import {
   prepareRochiQuoteDraft,
 } from "@/lib/rochi/prepare-quote-draft";
@@ -42,12 +46,18 @@ export function createRochiTools(opts: {
   return {
     navigateAdmin: tool({
       description:
-        "Navegar a una sección del admin (dashboard, clientes, productos, cotizaciones, nueva cotización, stock, etc.). El cliente ejecuta la navegación.",
+        "Navegar a una sección del admin y, opcionalmente, resaltar un control (pulse/shake). Ej: section=configuracion + target=change-password, o section='cambiar contraseña'. El cliente ejecuta la navegación.",
       inputSchema: z.object({
         section: z
           .string()
           .describe(
-            `Sección o alias. Claves: ${ROCHI_ADMIN_SECTIONS.join(", ")}`,
+            `Sección, alias, o deep-target (ej. "cambiar contraseña"). Claves: ${ROCHI_ADMIN_SECTIONS.join(", ")}. Deep: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
+          ),
+        target: z
+          .string()
+          .optional()
+          .describe(
+            `Control a enfatizar tras navegar. Claves: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")} (aliases: contraseña, email, biometría)`,
           ),
       }),
       // No execute — client handles via onToolCall.
