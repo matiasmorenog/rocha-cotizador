@@ -47,7 +47,7 @@ export default async function EntrarPage({
         </p>
       </div>
 
-      <div className="flex flex-col items-center gap-3">
+      <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-3">
         <Link
           href={customerHref}
           className={cn(
@@ -63,9 +63,8 @@ export default async function EntrarPage({
         >
           Ingresar como administrador
         </Link>
+        <EntrarDemoBlock />
       </div>
-
-      <EntrarDemoBlock />
     </>
   );
 }

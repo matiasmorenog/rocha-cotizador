@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { parseConfigTab } from "@/lib/admin-config-tabs";
 import {
+  SkeletonAdminConfigAppPanel,
   SkeletonAdminConfigCotizacionesPanel,
   SkeletonAdminConfigCuentaPanel,
   SkeletonAdminConfigNotificacionesPanel,
@@ -21,6 +22,8 @@ export function ConfigPanelSkeleton() {
       return <SkeletonAdminConfigNotificacionesPanel />;
     case "servicio":
       return <SkeletonAdminConfigServicioPanel />;
+    case "app":
+      return <SkeletonAdminConfigAppPanel />;
     default:
       return <SkeletonAdminConfigCuentaPanel />;
   }

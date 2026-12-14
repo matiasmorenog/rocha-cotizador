@@ -32,6 +32,8 @@
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.166",
     "@prisma/client": "^6.19.3",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
     "ai": "^7.1.4",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",

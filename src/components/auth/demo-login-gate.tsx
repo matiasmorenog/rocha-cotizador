@@ -13,12 +13,16 @@ export function DemoLoginGate({ children }: { children: ReactNode }) {
 }
 
 export function CustomerLoginWithDemo({ children }: { children: ReactNode }) {
-  if (!isDemoLoginUiEnabled()) return children;
+  if (!isDemoLoginUiEnabled()) {
+    return <div className="mx-auto w-full max-w-sm">{children}</div>;
+  }
   return <LoginWithDemoOption kind="customer">{children}</LoginWithDemoOption>;
 }
 
 export function AdminLoginWithDemo({ children }: { children: ReactNode }) {
-  if (!isDemoLoginUiEnabled()) return children;
+  if (!isDemoLoginUiEnabled()) {
+    return <div className="mx-auto w-full max-w-sm">{children}</div>;
+  }
   return <LoginWithDemoOption kind="staff">{children}</LoginWithDemoOption>;
 }
 

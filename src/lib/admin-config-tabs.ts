@@ -1,7 +1,12 @@
 import { isOrderCutoffEnforced } from "@/lib/order-cutoff";
 import { isSubscriptionBillingEnabled } from "@/lib/subscription-billing";
 
-export type ConfigTab = "cotizaciones" | "notificaciones" | "servicio" | "cuenta";
+export type ConfigTab =
+  | "cotizaciones"
+  | "notificaciones"
+  | "servicio"
+  | "cuenta"
+  | "app";
 
 /** All config tabs including paused ones (for typing / deep links). */
 export const ALL_CONFIG_TABS: ConfigTab[] = [
@@ -9,6 +14,7 @@ export const ALL_CONFIG_TABS: ConfigTab[] = [
   "notificaciones",
   "servicio",
   "cuenta",
+  "app",
 ];
 
 /**

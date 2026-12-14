@@ -11,8 +11,10 @@ import { SubscriptionStatusSection } from "@/components/admin/subscription-statu
 import { WhatsAppSettingsSection } from "@/components/admin/whatsapp-settings-section";
 import { WhatsAppSettingsSectionSkeleton } from "@/components/admin/whatsapp-settings-section-skeleton";
 import { AdminChangeEmailForm } from "@/components/account/admin-change-email-form";
+import { AdminPasskeysPanel } from "@/components/account/admin-passkeys-panel";
 import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { PwaInstallSettingsCard } from "@/components/pwa/pwa-install-settings-card";
+import { listPasskeysForOwner } from "@/lib/webauthn/credentials";
 
 type SearchParams = Promise<{ tab?: string }>;
 
@@ -32,6 +34,10 @@ export default async function AdminConfigPage({
     tab === "servicio" && isSubscriptionBillingEnabled()
       ? await getRochaSubscriptionStatus()
       : null;
+  const passkeys =
+    tab === "cuenta"
+      ? await listPasskeysForOwner("USER", session.user.id)
+      : [];
 
   if (tab === "cotizaciones") {
     // Reachable only while ORDER_CUTOFF_ENFORCEMENT_ENABLED is true
@@ -82,6 +88,20 @@ export default async function AdminConfigPage({
     );
   }
 
+  if (tab === "app") {
+    return (
+      <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+        <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">
+          App
+        </h2>
+        <p className="mb-4 text-sm text-neutral-600">
+          Instalá Rocha Cotizador en el celular o escritorio.
+        </p>
+        <PwaInstallSettingsCard />
+      </section>
+    );
+  }
+
   return (
     <section className="w-full max-w-lg rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
       <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-neutral-500">
@@ -92,7 +112,22 @@ export default async function AdminConfigPage({
         {session.user.email ? ` · ${session.user.email}` : null}
       </p>
       <div className="space-y-4">
-        <PwaInstallSettingsCard />
+        <AdminPasskeysPanel
+          initialPasskeys={passkeys.map((p) => ({
+            id: p.id,
+            friendlyName: p.friendlyName,
+            deviceType: p.deviceType,
+            backedUp: p.backedUp,
+            createdAt: p.createdAt.toISOString(),
+            lastUsedAt: p.lastUsedAt?.toISOString() ?? null,
+          }))}
+          registrationBlocked={Boolean(session.user.mustChangePassword)}
+          registrationBlockedReason={
+            session.user.mustChangePassword
+              ? "Cambiá tu contraseña (PIN inicial) antes de agregar un acceso biométrico."
+              : undefined
+          }
+        />
         <div className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-3 text-sm text-neutral-800">
           <p className="font-semibold text-neutral-900">Cambiar email</p>
           <p className="mt-1 text-neutral-600">

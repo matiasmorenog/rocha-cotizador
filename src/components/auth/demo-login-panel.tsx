@@ -76,7 +76,7 @@ export function DemoLoginForm({ kind, defaultCallback }: DemoLoginFormProps) {
   const staffPersonas = personas.filter((p) => p.kind === "staff");
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto flex w-full max-w-sm flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex w-full flex-col gap-4">
       <div className="space-y-1.5">
         <Label htmlFor="demo-persona">Persona demo</Label>
         <AppSelect
@@ -137,10 +137,10 @@ export function LoginWithDemoOption({
   const [demoOpen, setDemoOpen] = useState(false);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-sm space-y-4">
       {!demoOpen ? children : null}
       <details
-        className="rounded-lg border border-dashed border-[var(--brand-primary)]/35 bg-white/60"
+        className="w-full rounded-lg border border-dashed border-[var(--brand-primary)]/35 bg-white/60"
         open={demoOpen}
         onToggle={(e) => setDemoOpen(e.currentTarget.open)}
       >

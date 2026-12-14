@@ -14,6 +14,7 @@ const TAB_LABELS: Record<ConfigTab, string> = {
   notificaciones: "Notificaciones",
   servicio: "Servicio",
   cuenta: "Cuenta",
+  app: "App",
 };
 
 function tabHref(tab: ConfigTab) {
