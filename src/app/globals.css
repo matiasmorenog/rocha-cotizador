@@ -2307,34 +2307,35 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 
 .rochi-fab {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: 1rem;
+  bottom: 1rem;
   z-index: 60;
-  height: 3.5rem; /* 56px — matches concept sheet FAB */
-  width: 3.5rem;
-  border-radius: 9999px;
-  border: 1px solid color-mix(in srgb, #3d2918 12%, transparent);
-  /* Light mode: cream circle (concept sheet) */
-  background: #f3e2c4;
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  /* Hit target larger than avatar; no cream/charcoal disk */
+  height: 5rem; /* 80px */
+  width: 5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease;
 }
 .rochi-fab:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.16);
+  transform: translateY(-2px) scale(1.03);
 }
 .rochi-fab:focus-visible {
   outline: 2px solid #b74723;
-  outline-offset: 3px;
+  outline-offset: 4px;
+  border-radius: 0.75rem;
 }
 
 .rochi-chat-panel {
   position: fixed;
-  right: 1.25rem;
-  bottom: 5.25rem;
+  right: 1rem;
+  bottom: 6.5rem;
   z-index: 60;
   width: min(22.5rem, calc(100vw - 1.5rem));
   height: min(32rem, calc(100vh - 7rem));
@@ -2350,10 +2351,10 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 
 html.admin-sober-dark .rochi-fab,
 .admin-sober-dark .rochi-fab {
-  /* Dark mode: charcoal circle + thin light stroke (concept sheet) */
-  background: #1a1f24;
-  border: 1.5px solid rgba(255, 255, 255, 0.88);
-  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  /* Same transparent hit area — mascot carries its own drop-shadow */
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 html.admin-sober-dark .rochi-chat-panel,
 .admin-sober-dark .rochi-chat-panel {
