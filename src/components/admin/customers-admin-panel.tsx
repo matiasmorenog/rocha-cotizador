@@ -181,7 +181,7 @@ export function CustomersAdminPanel({
   });
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
         <div data-rochi-target="customers-search" className="min-w-0 flex-1">
           <Input
@@ -214,7 +214,10 @@ export function CustomersAdminPanel({
       </div>
 
       <div
-        className="grid transition-[grid-template-rows] duration-[250ms] ease-in"
+        className={cn(
+          "grid transition-[grid-template-rows] duration-[250ms] ease-in",
+          present ? "mt-3" : "mt-0",
+        )}
         style={{ gridTemplateRows: present && !exiting ? "1fr" : "0fr" }}
       >
         <div className="min-h-0 overflow-hidden">
@@ -247,7 +250,7 @@ export function CustomersAdminPanel({
         </div>
       </div>
 
-      <div ref={tableHeightLockRef}>
+      <div ref={tableHeightLockRef} className="mt-3">
         <DataTableScroll className="data-table-rows-2l">
           <table ref={tableRef} className="w-full text-sm">
             <thead className="bg-neutral-50 text-left text-neutral-600">

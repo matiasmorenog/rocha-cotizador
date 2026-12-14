@@ -8,7 +8,7 @@ import { requireStaffPermission } from "@/lib/session";
 async function ClientesBody({ edit }: { edit: string | null }) {
   const { customers: rows, priceLists } = await getAdminClientesPageData();
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <ExcelSyncPanel
         exportUrl="/api/admin/customers/export"
         importUrl="/api/admin/customers/import"

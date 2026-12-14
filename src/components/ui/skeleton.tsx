@@ -828,10 +828,10 @@ export function SkeletonAdminDashboardPage() {
   );
 }
 
-/** Clientes / productos body — Excel sync + search/CTA + table (title outside). */
+/** Clientes / productos body — Excel LARGE (space-y-6) + search/table SMALL (space-y-3). */
 export function SkeletonAdminListBody() {
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       <SkeletonExcelSyncPanel />
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
