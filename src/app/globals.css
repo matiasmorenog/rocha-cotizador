@@ -2405,6 +2405,22 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-chat-row--assistant {
   justify-content: flex-start;
 }
+
+/* User chat avatar — brand teal circle, mirrors assistant row slot. */
+.rochi-user-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--brand-primary);
+  color: #fff;
+  line-height: 0;
+}
+.rochi-user-avatar__icon {
+  display: block;
+}
 .rochi-chat-bubble {
   max-width: min(85%, 18rem);
   padding: 0.55rem 0.75rem;

@@ -10,6 +10,7 @@ import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { RochiAvatar, type RochiAvatarState } from "@/components/rochi/rochi-avatar";
+import { RochiUserAvatar } from "@/components/rochi/rochi-user-avatar";
 import {
   asQuoteDraftProposal,
   RochiQuoteDraftConfirm,
@@ -259,6 +260,7 @@ export function RochiChatPanel({
               >
                 {visibleNodes}
               </div>
+              {isUser ? <RochiUserAvatar size={40} /> : null}
             </div>
           );
         })}
