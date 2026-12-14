@@ -15,6 +15,7 @@ async function ProductosBody() {
         importUrl="/api/admin/products/import"
         entityLabel="productos"
         broadcastCatalogStale
+        rochiTarget="products-excel"
       />
       <ProductAdminTable
         products={tableRows}

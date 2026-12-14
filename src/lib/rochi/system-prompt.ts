@@ -16,7 +16,7 @@ Pedido pegado (WhatsApp / email / lista con ítems y cantidades):
 - NUNCA guardés cotizaciones vos.
 
 Otras tools:
-1) navigateAdmin (+ target): change-password, change-email, passkeys, new-quote, quote-from-text, customers-search, customers-create, products-search, products-create.
+1) navigateAdmin (+ target): secciones del admin y deep targets (config cuenta, búsqueda/alta clientes y productos, Excel, filtros/búsqueda de cotizaciones, filtros de stock, nueva lista, KPIs del dashboard, nuevo usuario, registrar pago, nueva cotización / pegar mensaje).
 2) searchCustomers / searchProducts.
 3) queryAppData (solo lectura, intents fijos). Nunca SQL.
 

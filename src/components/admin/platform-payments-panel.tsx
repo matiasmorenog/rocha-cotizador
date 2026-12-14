@@ -107,9 +107,11 @@ export function PlatformPaymentsPanel({
           Mes calendario (Argentina).
         </p>
         {canRegister ? (
-          <Button type="button" onClick={() => setCreating(true)}>
-            Registrar pago
-          </Button>
+          <span data-rochi-target="platform-payment" className="inline-flex">
+            <Button type="button" onClick={() => setCreating(true)}>
+              Registrar pago
+            </Button>
+          </span>
         ) : null}
       </div>
 

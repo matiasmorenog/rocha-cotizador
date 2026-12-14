@@ -30,8 +30,17 @@ export const ROCHI_HIGHLIGHT_TARGETS = [
   "quote-from-text",
   "customers-search",
   "customers-create",
+  "customers-excel",
   "products-search",
   "products-create",
+  "products-excel",
+  "quotes-filters",
+  "quotes-search",
+  "stock-filters",
+  "price-lists-create",
+  "dashboard-kpis",
+  "users-create",
+  "platform-payment",
 ] as const;
 
 export type RochiHighlightTarget = (typeof ROCHI_HIGHLIGHT_TARGETS)[number];
@@ -111,19 +120,19 @@ const SECTION_MAP: Record<
     highlightTarget: null,
   },
   desperdicios: {
-    href: "/admin/desperdicios",
+    href: "/admin/stock?tab=desperdicios",
     label: "Desperdicios",
     openNewQuoteModal: false,
     highlightTarget: null,
   },
   consumibles: {
-    href: "/admin/consumibles",
+    href: "/admin/stock?tab=consumibles",
     label: "Consumibles",
     openNewQuoteModal: false,
     highlightTarget: null,
   },
   mermas: {
-    href: "/admin/mermas",
+    href: "/admin/stock?tab=activos",
     label: "Activos",
     openNewQuoteModal: false,
     highlightTarget: null,
@@ -197,6 +206,60 @@ const DEEP_TARGETS: Record<RochiHighlightTarget, DeepTargetDef> = {
     highlightTarget: "products-create",
     label: "Nuevo producto",
   },
+  "customers-excel": {
+    section: "clientes",
+    href: "/admin/clientes",
+    highlightTarget: "customers-excel",
+    label: "Excel clientes",
+  },
+  "products-excel": {
+    section: "productos",
+    href: "/admin/productos",
+    highlightTarget: "products-excel",
+    label: "Excel productos",
+  },
+  "quotes-filters": {
+    section: "cotizaciones",
+    href: "/admin/cotizaciones",
+    highlightTarget: "quotes-filters",
+    label: "Filtrar cotizaciones",
+  },
+  "quotes-search": {
+    section: "cotizaciones",
+    href: "/admin/cotizaciones",
+    highlightTarget: "quotes-search",
+    label: "Buscar cotizaciones",
+  },
+  "stock-filters": {
+    section: "stock",
+    href: "/admin/stock",
+    highlightTarget: "stock-filters",
+    label: "Filtros de stock",
+  },
+  "price-lists-create": {
+    section: "listas-precios",
+    href: "/admin/listas-precios",
+    highlightTarget: "price-lists-create",
+    label: "Nueva lista de precios",
+  },
+  "dashboard-kpis": {
+    section: "dashboard",
+    href: "/admin",
+    highlightTarget: "dashboard-kpis",
+    label: "Métricas del dashboard",
+  },
+  "users-create": {
+    section: "usuarios",
+    href: "/admin/usuarios",
+    highlightTarget: "users-create",
+    label: "Nuevo usuario",
+  },
+  "platform-payment": {
+    section: "plataforma",
+    href: "/admin/plataforma",
+    highlightTarget: "platform-payment",
+    label: "Registrar pago",
+  },
 };
 
 function normalizeAlias(raw: string): string {
@@ -223,7 +286,7 @@ export function resolveRochiAdminSection(
     [/^(cliente|clientes|customers?)$/, "clientes"],
     [/^(producto|productos|catalogo|sku)$/, "productos"],
     [/^(lista|listas|precios|price.?lists?)$/, "listas-precios"],
-    [/^(cotizacion|cotizaciones|quotes?|pedidos?)$/, "cotizaciones"],
+    [/^(cotizacion|cotizaciones|quotes?|pedidos?|remitos?)$/, "cotizaciones"],
     [
       /^(nueva.?cotizacion|nuevo.?pedido|crear.?cotizacion|new.?quote)$/,
       "nueva-cotizacion",
@@ -287,6 +350,42 @@ export function resolveRochiHighlightTarget(
     [
       /^(products?.?create|nuevo.?producto|alta.?producto|crear.?producto)$/,
       "products-create",
+    ],
+    [
+      /^(customers?.?excel|excel.?clientes?|importar.?clientes?|exportar.?clientes?)$/,
+      "customers-excel",
+    ],
+    [
+      /^(products?.?excel|excel.?productos?|importar.?productos?|exportar.?productos?)$/,
+      "products-excel",
+    ],
+    [
+      /^(quotes?.?filters?|filtrar.?cotizaciones?|filtro.?cotizaciones?|periodo.?cotizaciones?)$/,
+      "quotes-filters",
+    ],
+    [
+      /^(quotes?.?search|buscar.?cotizaciones?|buscador.?cotizaciones?|buscar.?remitos?)$/,
+      "quotes-search",
+    ],
+    [
+      /^(stock.?filters?|filtros?.?stock|filtrar.?stock|filtro.?inventario)$/,
+      "stock-filters",
+    ],
+    [
+      /^(price.?lists?.?create|nueva.?lista|crear.?lista|alta.?lista)$/,
+      "price-lists-create",
+    ],
+    [
+      /^(dashboard.?kpis?|metricas?|kpis?|metricas?.?dashboard)$/,
+      "dashboard-kpis",
+    ],
+    [
+      /^(users?.?create|nuevo.?usuario|alta.?usuario|crear.?usuario)$/,
+      "users-create",
+    ],
+    [
+      /^(platform.?payment|registrar.?pago|nuevo.?pago|cargar.?pago)$/,
+      "platform-payment",
     ],
   ];
 

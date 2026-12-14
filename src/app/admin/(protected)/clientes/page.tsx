@@ -13,6 +13,7 @@ async function ClientesBody({ edit }: { edit: string | null }) {
         exportUrl="/api/admin/customers/export"
         importUrl="/api/admin/customers/import"
         entityLabel="clientes"
+        rochiTarget="customers-excel"
       />
       <CustomersAdminPanel
         customers={rows}

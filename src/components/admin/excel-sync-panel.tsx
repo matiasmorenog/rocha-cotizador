@@ -50,6 +50,8 @@ type ExcelSyncPanelProps = {
   entityLabel: string;
   /** After a successful product import, other tabs should refresh catalog. */
   broadcastCatalogStale?: boolean;
+  /** Optional Rochi deep-target for emphasize (`data-rochi-target`). */
+  rochiTarget?: string;
 };
 
 type ValidationState =
@@ -111,6 +113,7 @@ export function ExcelSyncPanel({
   importUrl,
   entityLabel,
   broadcastCatalogStale = false,
+  rochiTarget,
 }: ExcelSyncPanelProps) {
   const router = useRouter();
   const panelId = useId();
@@ -338,7 +341,10 @@ export function ExcelSyncPanel({
     validationFailed?.kind === "fatal" ? validationFailed : null;
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white shadow-sm">
+    <div
+      className="rounded-lg border border-neutral-200 bg-white shadow-sm"
+      data-rochi-target={rochiTarget}
+    >
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}

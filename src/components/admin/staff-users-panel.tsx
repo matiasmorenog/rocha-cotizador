@@ -73,16 +73,18 @@ export function StaffUsersPanel({
           por cliente (módulos), no por usuario staff.
         </p>
         {!showForm ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setCreating(true);
-              setEditingId(null);
-            }}
-          >
-            <UserCog className="mr-1.5 h-4 w-4" aria-hidden />
-            Nuevo usuario
-          </Button>
+          <span data-rochi-target="users-create" className="inline-flex">
+            <Button
+              type="button"
+              onClick={() => {
+                setCreating(true);
+                setEditingId(null);
+              }}
+            >
+              <UserCog className="mr-1.5 h-4 w-4" aria-hidden />
+              Nuevo usuario
+            </Button>
+          </span>
         ) : null}
       </div>
 
