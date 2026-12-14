@@ -928,10 +928,9 @@ export function SkeletonAdminQuotesPanel() {
   );
 }
 
-/** Generic admin shell while protected layout auth resolves. */
 /**
- * Full admin first-load shell — fake sidebar + content so refresh is not a
- * gray blank slab, and real AdminNav can stay hidden until settle.
+ * Full admin shell while `admin/layout` auth resolves (no real AdminNav yet).
+ * Card surfaces = neutral white (match live nav); shimmer bars stay sage.
  */
 export function SkeletonAdminShellPage() {
   return (
@@ -939,12 +938,9 @@ export function SkeletonAdminShellPage() {
       label="Cargando admin"
       className="admin-shell min-h-[min(70vh,36rem)]"
     >
-      {/* Desktop sidebar bones — matches sticky w-56 admin nav card */}
+      {/* Desktop sidebar bones — match live AdminNav white card */}
       <div
-        className={cn(
-          "admin-desktop-sidebar rounded-xl border border-[var(--brand-primary)]/20",
-          "bg-[var(--brand-primary-soft)]/90 p-4 shadow-sm",
-        )}
+        className="admin-desktop-sidebar rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
         aria-hidden
       >
         <div className="mb-5 space-y-2">
@@ -964,18 +960,13 @@ export function SkeletonAdminShellPage() {
         <Skeleton className="h-8 min-w-0 flex-1 rounded-md" />
       </div>
 
-      {/* Content column */}
+      {/* Content column — white cards; greenish only on .rocha-skeleton bars */}
       <div className="min-w-0 flex-1 space-y-6">
         <div className="space-y-2">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
-        <div
-          className={cn(
-            ADMIN_SKELETON_CARD,
-            "border-[var(--brand-primary)]/15 bg-[var(--brand-primary-soft)]/40 p-4 sm:p-5",
-          )}
-        >
+        <div className={cn(ADMIN_SKELETON_CARD, "p-4 sm:p-5")}>
           <div className="mb-4 flex flex-wrap gap-3">
             <Skeleton className="h-16 w-28 rounded-lg" />
             <Skeleton className="h-16 w-28 rounded-lg" />
