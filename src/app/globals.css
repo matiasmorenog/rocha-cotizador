@@ -465,9 +465,30 @@ select:not([multiple]):disabled {
   animation-delay: var(--hub-enter-delay, 0ms);
 }
 
+/* Admin section title — soft fade when chrome text changes (shell stays put). */
+@keyframes admin-module-chrome-crossfade {
+  from {
+    opacity: 0;
+    transform: translateY(0.2rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.admin-module-chrome-crossfade {
+  animation: admin-module-chrome-crossfade 0.28s cubic-bezier(0.22, 1, 0.36, 1)
+    both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .customer-home-hub-enter,
   .route-view-enter {
+    animation: none;
+  }
+
+  .admin-module-chrome-crossfade {
     animation: none;
   }
 }
@@ -1704,6 +1725,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .login-session-pane,
   .route-view-enter,
   .route-view-enter .admin-dashboard-kpi-stagger > *,
+  .admin-module-chrome-crossfade,
   .shell-nav-reveal > *,
   .solapas-tab-indicator-animate,
   .solapas-tab-content-enter,
