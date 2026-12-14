@@ -426,9 +426,10 @@ export function QuoteBuilder({
                       l.orderByUnit
                         ? "border-t border-amber-200 bg-amber-50"
                         : "border-t border-neutral-100",
+                      // Same border color as fill so AI-preloaded mint reads continuous (no white gaps / rings).
                       customerId &&
                         suggestedSet.has(l.productId) &&
-                        "bg-[var(--brand-primary-soft)] ring-1 ring-inset ring-[var(--brand-primary)]/30",
+                        "border-t-[var(--brand-primary-soft)] bg-[var(--brand-primary-soft)]",
                     )}
                   >
                     <td className="px-3 py-2 font-mono text-xs">{l.code}</td>
