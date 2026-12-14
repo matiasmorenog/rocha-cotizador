@@ -176,7 +176,9 @@ export function CustomersAdminPanel({
     ? customers.find((c) => c.id === editingId)
     : undefined;
   const showEditForm = Boolean(editing);
-  const { present, exiting, animKey } = useExitPresence(showEditForm, 250);
+  const { present, exiting, animKey } = useExitPresence(showEditForm, 250, {
+    sound: "form",
+  });
 
   return (
     <div className="space-y-3">

@@ -113,7 +113,9 @@ export function useDraftSession({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, minimize]);
 
-  const { present, exiting, animKey } = useExitPresence(open, exitMs);
+  const { present, exiting, animKey } = useExitPresence(open, exitMs, {
+    sound: "form",
+  });
   const showShell = isClient && (sessionActive || present);
   const showChip = isClient && draftPending && !open;
 

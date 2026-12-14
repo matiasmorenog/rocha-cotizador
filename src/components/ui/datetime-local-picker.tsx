@@ -173,7 +173,9 @@ export function DatetimeLocalPicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const hourListRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  const { present, exiting, animKey } = useExitPresence(open);
+  const { present, exiting, animKey } = useExitPresence(open, undefined, {
+    sound: "micro",
+  });
 
   function partsFromValueMode(v: string): Parts | null {
     if (nowPreset && isDatetimeFilterNow(v)) return null;

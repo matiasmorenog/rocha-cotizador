@@ -13,6 +13,7 @@ import {
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SolapasTabLink } from "@/components/ui/solapas-tabs";
 import { parseConfigTab } from "@/lib/admin-config-tabs";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
 
 /** Keep in sync with `.quote-route-exit` duration in globals.css */
@@ -63,15 +64,19 @@ export function ConfigTabTransition({ children }: { children: ReactNode }) {
 
   const isExiting = exitTarget !== null && exitTarget !== routeKey;
 
+  const skipSoundOnMountRef = useRef(true);
+
   const navigateWithExit = useCallback(
     (href: string) => {
       if (href === routeKey || isExiting) return;
 
       if (prefersReducedMotion()) {
+        playUiSoftSound("panel", "open");
         router.push(href, { scroll: false });
         return;
       }
 
+      playUiSoftSound("panel", "close");
       setExitTarget(href);
     },
     [routeKey, isExiting, router],
@@ -96,6 +101,15 @@ export function ConfigTabTransition({ children }: { children: ReactNode }) {
     }
     scrollConfigTabToTop();
   }, [routeKey]);
+
+  useEffect(() => {
+    if (skipSoundOnMountRef.current) {
+      skipSoundOnMountRef.current = false;
+      return;
+    }
+    if (isExiting) return;
+    playUiSoftSound("panel", "open");
+  }, [routeKey, isExiting]);
 
   return (
     <ConfigTabContext.Provider value={{ navigateWithExit, isExiting, routeKey }}>

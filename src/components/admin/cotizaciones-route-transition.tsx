@@ -12,6 +12,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
 
 /** Keep in sync with `.quote-route-exit` duration in globals.css */
@@ -38,6 +39,7 @@ export function CotizacionesRouteTransition({
   const router = useRouter();
   const [exitTarget, setExitTarget] = useState<string | null>(null);
   const exitGenRef = useRef(0);
+  const skipSoundOnMountRef = useRef(true);
 
   /** True only while waiting to leave current pathname for exitTarget. */
   const isExiting = exitTarget !== null && exitTarget !== pathname;
@@ -50,10 +52,12 @@ export function CotizacionesRouteTransition({
         typeof window !== "undefined" &&
         window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) {
+        playUiSoftSound("panel", "open");
         router.push(href);
         return;
       }
 
+      playUiSoftSound("panel", "close");
       setExitTarget(href);
     },
     [pathname, isExiting, router],
@@ -70,6 +74,15 @@ export function CotizacionesRouteTransition({
     }, QUOTE_ROUTE_EXIT_MS);
     return () => window.clearTimeout(t);
   }, [isExiting, exitTarget, router]);
+
+  useEffect(() => {
+    if (skipSoundOnMountRef.current) {
+      skipSoundOnMountRef.current = false;
+      return;
+    }
+    if (isExiting) return;
+    playUiSoftSound("panel", "open");
+  }, [pathname, isExiting]);
 
   return (
     <CotizacionesRouteContext.Provider value={{ navigateWithExit }}>

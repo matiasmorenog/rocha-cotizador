@@ -61,7 +61,9 @@ export function StaffUsersPanel({
     [users, sort],
   );
   const showForm = Boolean(editing) || creating;
-  const { present, exiting, animKey } = useExitPresence(showForm, 250);
+  const { present, exiting, animKey } = useExitPresence(showForm, 250, {
+    sound: "form",
+  });
 
   return (
     <div className="space-y-4">

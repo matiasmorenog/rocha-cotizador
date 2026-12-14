@@ -164,12 +164,16 @@ export function QuoteBuilder({
     present: unitWarnPresent,
     exiting: unitWarnExiting,
     animKey: unitWarnAnimKey,
-  } = useExitPresence(orderByUnit && selectedAllowsUnit, QUOTE_PICKER_FLOAT_MS);
+  } = useExitPresence(orderByUnit && selectedAllowsUnit, QUOTE_PICKER_FLOAT_MS, {
+    sound: "panel",
+  });
   const {
     present: unitBannerPresent,
     exiting: unitBannerExiting,
     animKey: unitBannerAnimKey,
-  } = useExitPresence(hasUnitOrderLines, QUOTE_PICKER_FLOAT_MS);
+  } = useExitPresence(hasUnitOrderLines, QUOTE_PICKER_FLOAT_MS, {
+    sound: "panel",
+  });
 
   const onProductChange = useCallback((p: CatalogSearchProduct | null) => {
     setSelected(p);

@@ -82,6 +82,7 @@ export function PlatformPaymentsPanel({
   const { present, exiting, animKey } = useExitPresence(
     creating,
     PAYMENT_FORM_EXIT_MS,
+    { sound: "form" },
   );
 
   const sortedPayments = useMemo(

@@ -6,6 +6,7 @@ import { AdminThemeProvider } from "@/components/admin/admin-theme-provider";
 import { ClientBuildGuard } from "@/components/client-build-guard";
 import { PwaSwRegister } from "@/components/pwa-sw-register";
 import { RouteLoadingOverlay } from "@/components/route-loading-overlay";
+import { UiSoftSoundUnlock } from "@/components/ui-soft-sound-unlock";
 import { RouteLoadingProvider } from "@/lib/route-loading-context";
 
 export function Providers({
@@ -24,6 +25,7 @@ export function Providers({
         <RouteLoadingProvider>
           <ClientBuildGuard />
           <PwaSwRegister />
+          <UiSoftSoundUnlock />
           {/*
             Mount eagerly (no Suspense/`useSearchParams`) so first-load pending
             covers before route-view-enter can burn on the loading skeleton.
