@@ -23,9 +23,4 @@ describe("rochiQueryIntentSchema price/terms intents", () => {
     });
     assert.equal(parsed.intent, "customer_terms");
   });
-
-  it("parses order_cutoff", () => {
-    const parsed = rochiQueryIntentSchema.parse({ intent: "order_cutoff" });
-    assert.equal(parsed.intent, "order_cutoff");
-  });
 });

@@ -65,10 +65,6 @@ export const rochiQueryIntentSchema = z.discriminatedUnion("intent", [
     intent: z.literal("customer_terms"),
     customerQuery: z.string().min(1),
   }),
-  /** Global order cutoff hour (Argentina). */
-  z.object({
-    intent: z.literal("order_cutoff"),
-  }),
 ]);
 
 export type RochiQueryIntent = z.infer<typeof rochiQueryIntentSchema>;
@@ -383,11 +379,6 @@ export async function runRochiQuery(
           error: `No encontré cliente para "${intent.customerQuery}"`,
         };
       }
-      // Cutoff still live singleton (no dedicated cache helper today).
-      const settings = await db.businessSettings.findUnique({
-        where: { id: 1 },
-        select: { orderCutoffHourAr: true },
-      });
       return {
         intent: "customer_terms",
         customer: {
@@ -399,19 +390,6 @@ export async function runRochiQuery(
           deliveryHours: customer.deliveryHours,
           notes: customer.notes,
         },
-        orderCutoffHourAr: settings?.orderCutoffHourAr ?? null,
-      };
-    }
-    case "order_cutoff": {
-      const settings = await db.businessSettings.findUnique({
-        where: { id: 1 },
-        select: { orderCutoffHourAr: true, whatsappNotifyPhone: true },
-      });
-      return {
-        intent: "order_cutoff",
-        orderCutoffHourAr: settings?.orderCutoffHourAr ?? 16,
-        timezone: "America/Argentina/Buenos_Aires",
-        note: "Antes del corte → entrega mínima día siguiente (regla de negocio).",
       };
     }
     default: {
