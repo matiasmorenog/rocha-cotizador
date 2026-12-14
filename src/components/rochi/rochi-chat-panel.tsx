@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   DefaultChatTransport,
+  convertFileListToFileUIParts,
+  isFileUIPart,
   lastAssistantMessageIsCompleteWithToolCalls,
 } from "ai";
-import { X } from "lucide-react";
+import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { RochiAvatar, type RochiAvatarState } from "@/components/rochi/rochi-avatar";
@@ -15,6 +23,12 @@ import {
   RochiQuoteDraftConfirm,
   useRochiNavigateAction,
 } from "@/components/rochi/rochi-tool-parts";
+import {
+  ROCHI_ATTACHMENT_MAX_BYTES,
+  ROCHI_ATTACHMENT_MAX_COUNT,
+  ROCHI_IMAGE_MEDIA_TYPES,
+  validateRochiAttachmentParts,
+} from "@/lib/rochi/attachments";
 import { ROCHI_MAX_CHARS } from "@/lib/rochi/constants";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
 import { cn } from "@/lib/utils";
@@ -26,6 +40,9 @@ type RochiChatPanelProps = {
 
 export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
   const [input, setInput] = useState("");
+  const [pendingFiles, setPendingFiles] = useState<FileList | null>(null);
+  const [attachError, setAttachError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const navigate = useRochiNavigateAction();
 
@@ -74,6 +91,70 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
         ? "talking"
         : "idle";
 
+  const pendingNames = useMemo(() => {
+    if (!pendingFiles || pendingFiles.length === 0) return [];
+    return Array.from(pendingFiles).map((f) => f.name);
+  }, [pendingFiles]);
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = input.trim();
+    const hasFiles = Boolean(pendingFiles && pendingFiles.length > 0);
+    if ((!trimmed && !hasFiles) || status !== "ready") return;
+    if (trimmed.length > ROCHI_MAX_CHARS) return;
+
+    setAttachError(null);
+
+    let files: Awaited<ReturnType<typeof convertFileListToFileUIParts>> | undefined;
+    if (hasFiles && pendingFiles) {
+      if (pendingFiles.length > ROCHI_ATTACHMENT_MAX_COUNT) {
+        setAttachError(
+          `Máximo ${ROCHI_ATTACHMENT_MAX_COUNT} archivos por mensaje`,
+        );
+        return;
+      }
+      for (const file of Array.from(pendingFiles)) {
+        if (file.size > ROCHI_ATTACHMENT_MAX_BYTES) {
+          setAttachError(
+            `La imagen supera el máximo de ${Math.floor(ROCHI_ATTACHMENT_MAX_BYTES / (1024 * 1024))} MB`,
+          );
+          return;
+        }
+        if (
+          !(ROCHI_IMAGE_MEDIA_TYPES as readonly string[]).includes(file.type)
+        ) {
+          if (file.type === "application/pdf") {
+            setAttachError(
+              "PDF todavía no está soportado. Por ahora pegá una foto (JPEG/PNG/WebP).",
+            );
+          } else {
+            setAttachError("Usá JPEG, PNG o WebP.");
+          }
+          return;
+        }
+      }
+      files = await convertFileListToFileUIParts(pendingFiles);
+      const check = validateRochiAttachmentParts(files);
+      if (!check.ok) {
+        setAttachError(check.error);
+        return;
+      }
+    }
+
+    const text =
+      trimmed ||
+      (hasFiles
+        ? "Te adjunto foto(s) del pedido. Transcribí lo visible y armá un borrador de cotización."
+        : "");
+
+    await sendMessage(
+      files && files.length > 0 ? { text, files } : { text },
+    );
+    setInput("");
+    setPendingFiles(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }
+
   if (!open) return null;
 
   return (
@@ -115,7 +196,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
         {messages.length === 0 ? (
           <p className="text-neutral-500">
             Hola — puedo llevarte a una sección, buscar clientes/productos,
-            armar un borrador de cotización desde un mensaje, o responder
+            armar un borrador desde un mensaje o foto del pedido, o responder
             consultas de solo lectura.
           </p>
         ) : null}
@@ -142,6 +223,18 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
                   >
                     {part.text}
                   </p>
+                );
+              }
+
+              if (isFileUIPart(part) && part.mediaType.startsWith("image/")) {
+                return (
+                  // eslint-disable-next-line @next/next/no-img-element -- ephemeral data URL preview
+                  <img
+                    key={`${message.id}-f-${index}`}
+                    src={part.url}
+                    alt={part.filename || "Adjunto"}
+                    className="mt-1 max-h-36 max-w-full rounded border border-neutral-200 object-contain dark:border-neutral-600"
+                  />
                 );
               }
 
@@ -237,21 +330,61 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
 
       <form
         className="border-t border-neutral-200 p-2 dark:border-neutral-700"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const trimmed = input.trim();
-          if (!trimmed || status !== "ready") return;
-          if (trimmed.length > ROCHI_MAX_CHARS) return;
-          sendMessage({ text: trimmed });
-          setInput("");
-        }}
+        onSubmit={handleSubmit}
       >
+        {pendingNames.length > 0 ? (
+          <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300">
+            {pendingNames.map((name) => (
+              <span
+                key={name}
+                className="rounded bg-neutral-100 px-1.5 py-0.5 dark:bg-neutral-800"
+              >
+                {name}
+              </span>
+            ))}
+            <button
+              type="button"
+              className="text-neutral-500 underline"
+              onClick={() => {
+                setPendingFiles(null);
+                setAttachError(null);
+                if (fileInputRef.current) fileInputRef.current.value = "";
+              }}
+            >
+              Quitar
+            </button>
+          </div>
+        ) : null}
+        {attachError ? (
+          <p className="mb-1.5 text-xs text-red-600">{attachError}</p>
+        ) : null}
         <div className="flex gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={ROCHI_IMAGE_MEDIA_TYPES.join(",")}
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              setAttachError(null);
+              setPendingFiles(e.target.files);
+            }}
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            aria-label="Adjuntar foto del pedido"
+            disabled={status !== "ready"}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <Paperclip className="h-4 w-4" />
+          </Button>
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             disabled={status !== "ready"}
-            placeholder="Escribile a Rochi…"
+            placeholder="Mensaje o foto del pedido…"
             className={cn(
               "h-9 min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-2.5 text-sm dark:border-neutral-600 dark:bg-neutral-900",
               FOCUS_BRAND_BORDER,
@@ -261,7 +394,10 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
           <Button
             type="submit"
             size="sm"
-            disabled={status !== "ready" || !input.trim()}
+            disabled={
+              status !== "ready" ||
+              (!input.trim() && pendingNames.length === 0)
+            }
           >
             Enviar
           </Button>

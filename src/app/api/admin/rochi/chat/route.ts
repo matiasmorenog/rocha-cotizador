@@ -11,6 +11,7 @@ import {
   ROCHI_MAX_CHARS,
   rochiModelId,
 } from "@/lib/rochi/flag";
+import { validateRochiAttachmentParts } from "@/lib/rochi/attachments";
 import { ROCHI_MAX_STEPS } from "@/lib/rochi/constants";
 import { takeRochiRateLimit } from "@/lib/rochi/rate-limit";
 import { ROCHI_SYSTEM_PROMPT } from "@/lib/rochi/system-prompt";
@@ -69,8 +70,9 @@ export async function POST(req: Request) {
 
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   if (lastUser) {
-    const text = lastUser.parts
-      ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
+    const parts = lastUser.parts ?? [];
+    const text = parts
+      .filter((p): p is { type: "text"; text: string } => p.type === "text")
       .map((p) => p.text)
       .join("") ?? "";
     if (text.length > ROCHI_MAX_CHARS) {
@@ -79,6 +81,14 @@ export async function POST(req: Request) {
           error: `El mensaje supera el máximo de ${ROCHI_MAX_CHARS} caracteres`,
         },
         { status: 413 },
+      );
+    }
+
+    const attachmentCheck = validateRochiAttachmentParts(parts);
+    if (!attachmentCheck.ok) {
+      return Response.json(
+        { error: attachmentCheck.error },
+        { status: 400 },
       );
     }
   }
