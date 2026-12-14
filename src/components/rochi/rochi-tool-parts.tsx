@@ -152,7 +152,9 @@ export function useRochiOpenQuoteFromText() {
     if (opts?.enabled === false) {
       return {
         ok: false as const,
-        error: "Cotización desde texto no está habilitada",
+        error:
+          "Pegar mensaje (QUOTE_FROM_TEXT) está apagado. Usá prepareQuoteDraft con el mismo texto, o pedile a un admin que active QUOTE_FROM_TEXT_ENABLED.",
+        fallback: "prepareQuoteDraft" as const,
       };
     }
 

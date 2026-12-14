@@ -13,8 +13,17 @@ import {
 } from "@/lib/rochi/flag";
 import { ROCHI_MAX_STEPS } from "@/lib/rochi/constants";
 import { takeRochiRateLimit } from "@/lib/rochi/rate-limit";
-import { ROCHI_SYSTEM_PROMPT } from "@/lib/rochi/system-prompt";
+import {
+  lastUserTextFromParts,
+  looksLikePedidoText,
+} from "@/lib/rochi/pedido-detect";
+import {
+  ROCHI_SYSTEM_PROMPT,
+  rochiPedidoHandoffAddon,
+  rochiQuoteFromTextStatusAddon,
+} from "@/lib/rochi/system-prompt";
 import { createRochiTools } from "@/lib/rochi/tools";
+import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
 
 export const maxDuration = 60;
 
@@ -68,12 +77,10 @@ export async function POST(req: Request) {
   }
 
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
+  let lastUserText = "";
   if (lastUser) {
-    const text = lastUser.parts
-      ?.filter((p): p is { type: "text"; text: string } => p.type === "text")
-      .map((p) => p.text)
-      .join("") ?? "";
-    if (text.length > ROCHI_MAX_CHARS) {
+    lastUserText = lastUserTextFromParts(lastUser.parts);
+    if (lastUserText.length > ROCHI_MAX_CHARS) {
       return Response.json(
         {
           error: `El mensaje supera el máximo de ${ROCHI_MAX_CHARS} caracteres`,
@@ -85,10 +92,16 @@ export async function POST(req: Request) {
 
   const permissions = getEffectiveStaffPermissions(session);
   const tools = createRochiTools({ permissions });
+  const quoteFromTextEnabled = isQuoteFromTextEnabled();
+
+  let system = ROCHI_SYSTEM_PROMPT + rochiQuoteFromTextStatusAddon(quoteFromTextEnabled);
+  if (looksLikePedidoText(lastUserText)) {
+    system += rochiPedidoHandoffAddon({ quoteFromTextEnabled });
+  }
 
   const result = streamText({
     model: gateway(rochiModelId()),
-    system: ROCHI_SYSTEM_PROMPT,
+    system,
     messages: await convertToModelMessages(messages, { tools }),
     tools,
     stopWhen: stepCountIs(ROCHI_MAX_STEPS),
