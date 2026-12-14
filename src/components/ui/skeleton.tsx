@@ -857,7 +857,7 @@ export function SkeletonAdminListBody() {
     <>
       <SkeletonExcelSyncPanel />
       <div className="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
           <Skeleton className="h-10 min-w-0 flex-1 rounded-md" />
           <Skeleton className="h-10 w-full shrink-0 rounded-md sm:w-36" />
         </div>
