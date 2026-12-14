@@ -2275,17 +2275,27 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Avatar is always <img> — never background-image (avoids tile/clip). */
+/*
+ * Slot = croissant visual weight (FAB 72 / chat 32).
+ * Padded canvas img is absolutely positioned so the pastry fills the slot;
+ * thinking/talking badges paint outside (`overflow: visible`).
+ */
+.rochi-avatar-slot {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  vertical-align: middle;
+  line-height: 0;
+}
 .rochi-avatar {
+  position: absolute;
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
   background-color: transparent;
   background-image: none;
-  background-repeat: no-repeat;
-  background-size: contain;
   /* Depth under the pastry silhouette (Approved sheet). */
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28));
   pointer-events: none;
@@ -2350,7 +2360,8 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   background: #fff;
   color: #171717;
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
-  overflow: hidden;
+  /* Visible so header/row avatars can show baked badges outside the slot. */
+  overflow: visible;
   animation: rochi-panel-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: bottom 0.28s ease-in-out;
 }
@@ -2358,6 +2369,17 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-chat-header {
   border-color: #e5e5e5;
   background: #fafafa;
+  overflow: visible;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.rochi-chat-scroller {
+  overflow-x: hidden;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.rochi-chat-row {
+  overflow: visible;
 }
 .rochi-chat-title {
   color: #171717;
