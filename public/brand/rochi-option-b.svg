@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="340" viewBox="0 0 210 170" role="img" aria-label="Rochi option B — 3/4 Approved trace">
+  <!-- Option B: deeper crescent curl, chunkier center, stronger 3/4 foreshorten right -->
+  <g stroke="#3c240c" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M18 122 C4 98 12 70 36 60 C44 74 46 96 48 114 C42 130 26 134 18 122 Z" fill="#c87020"/>
+    <path d="M36 60 C50 36 72 22 98 24 C96 54 92 94 96 130 C78 144 56 138 48 114 C46 96 44 74 36 60 Z" fill="#c87020"/>
+    <!-- big center with right lean -->
+    <path d="M98 24 C112 10 140 14 152 32 C160 60 156 102 146 136 C132 150 106 148 96 130 C92 94 96 54 98 24 Z" fill="#c87020"/>
+    <path d="M152 32 C168 38 180 54 184 74 C178 94 172 114 166 128 C158 140 150 140 146 136 C156 102 160 60 152 32 Z" fill="#c87020"/>
+    <path d="M184 74 C198 84 200 106 188 120 C180 130 170 128 166 128 C172 114 178 94 184 74 Z" fill="#c87020"/>
+  </g>
+  <!-- thicker cream seams -->
+  <g fill="none" stroke="#f8b860" stroke-linecap="round">
+    <path d="M40 78 C54 62 66 56 80 64" stroke-width="3.6"/>
+    <path d="M38 96 C54 80 68 74 82 84" stroke-width="3.1"/>
+    <path d="M38 112 C54 98 66 94 80 104" stroke-width="2.6"/>
+    <path d="M160 76 C170 66 178 68 186 80" stroke-width="2.8"/>
+    <path d="M158 96 C168 86 176 88 184 100" stroke-width="2.4"/>
+  </g>
+  <!-- face patch: wider soft lobes, sits lower on center -->
+  <path d="M102 58
+           C108 46 122 42 132 48
+           C140 42 152 48 156 60
+           C162 78 158 112 150 128
+           C140 140 114 140 104 128
+           C96 112 96 76 102 58 Z" fill="#f8b860"/>
+  <ellipse cx="118" cy="86" rx="4.4" ry="7.0" fill="#2a1c12"/>
+  <ellipse cx="140" cy="84" rx="4.2" ry="6.8" fill="#2a1c12"/>
+  <path d="M122 106c2.4 2.8 16 3 18.4 0.2" fill="none" stroke="#2a1c12" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

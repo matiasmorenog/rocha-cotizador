@@ -2264,3 +2264,146 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .login-shake { animation: none; }
 }
+
+/* ——— Rochi assistant ——— */
+@keyframes rochi-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  96% { transform: scaleY(0.12); }
+}
+@keyframes rochi-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+@keyframes rochi-dot-pulse {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-1px); }
+}
+@keyframes rochi-panel-enter {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Avatar is always <img> — never background-image (avoids tile/clip). */
+.rochi-avatar {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  object-position: center;
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  /* Depth under the pastry silhouette (Approved sheet). */
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.rochi-avatar--idle .rochi-avatar__eye {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: rochi-blink 4.5s ease-in-out infinite;
+}
+.rochi-avatar--idle .rochi-avatar__eye:nth-child(2) {
+  animation-delay: 0.08s;
+}
+.rochi-avatar--talking {
+  animation: rochi-bounce 0.7s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--1 {
+  animation: rochi-dot-pulse 1.2s ease-in-out infinite;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--2 {
+  animation: rochi-dot-pulse 1.2s ease-in-out 0.15s infinite;
+}
+.rochi-avatar--thinking .rochi-avatar__dot--3 {
+  animation: rochi-dot-pulse 1.2s ease-in-out 0.3s infinite;
+}
+
+.rochi-fab {
+  position: fixed;
+  right: 1rem;
+  /* Lift above admin toast/chip stack (`--rochi-stack-clearance`). */
+  bottom: calc(1rem + var(--rochi-stack-clearance, 0px));
+  z-index: 90;
+  /* Hit target larger than avatar; no cream/charcoal disk */
+  height: 5rem; /* 80px */
+  width: 5rem;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  /* Transparent hit area — mascot is the <img>, not a CSS background. */
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
+  background-size: contain;
+  background-position: center;
+  box-shadow: none;
+  overflow: visible;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  /* 280ms matches AdminBottomStackSlot collapse */
+  transition:
+    transform 0.15s ease,
+    bottom 0.28s ease-in-out;
+}
+.rochi-fab:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+.rochi-fab:focus-visible {
+  outline: 2px solid #b74723;
+  outline-offset: 4px;
+  border-radius: 0.75rem;
+}
+
+.rochi-chat-panel {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(6.5rem + var(--rochi-stack-clearance, 0px));
+  z-index: 90;
+  width: min(22.5rem, calc(100vw - 1.5rem));
+  height: min(32rem, calc(100vh - 7rem));
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.875rem;
+  border: 1px solid color-mix(in srgb, #b74723 28%, var(--border, #e5e5e5));
+  background: var(--background, #fff);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
+  overflow: hidden;
+  animation: rochi-panel-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: bottom 0.28s ease-in-out;
+}
+
+html.admin-sober-dark .rochi-fab,
+.admin-sober-dark .rochi-fab {
+  /* Same transparent hit area — mascot carries its own drop-shadow */
+  background-color: transparent;
+  background-image: none;
+  background-repeat: no-repeat;
+  border: none;
+  box-shadow: none;
+  overflow: visible;
+}
+html.admin-sober-dark .rochi-chat-panel,
+.admin-sober-dark .rochi-chat-panel {
+  background: #1a242b;
+  border-color: color-mix(in srgb, #b74723 40%, #2a3942);
+  color: #e9edef;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rochi-avatar--idle .rochi-avatar__eye,
+  .rochi-avatar--talking,
+  .rochi-avatar--thinking .rochi-avatar__dot--1,
+  .rochi-avatar--thinking .rochi-avatar__dot--2,
+  .rochi-avatar--thinking .rochi-avatar__dot--3,
+  .rochi-chat-panel,
+  .rochi-fab {
+    animation: none !important;
+    transition: none !important;
+  }
+}
