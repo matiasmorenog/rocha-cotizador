@@ -19,6 +19,7 @@ import {
 } from "@/components/rochi/rochi-tool-parts";
 import { ROCHI_MAX_CHARS } from "@/lib/rochi/constants";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
 
 type RochiChatPanelProps = {
@@ -90,6 +91,17 @@ export function RochiChatPanel({
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [messages, open, status]);
+
+  // Soft micro tick when assistant finishes streaming a reply (receive).
+  const prevStatusRef = useRef(status);
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (!open) return;
+    if (prev === "streaming" && status === "ready") {
+      playUiSoftSound("micro", "close");
+    }
+  }, [status, open]);
 
   // Close on outside click (not FAB) and Escape — same as X button (stop stream).
   useEffect(() => {
@@ -288,6 +300,7 @@ export function RochiChatPanel({
           const trimmed = input.trim();
           if (!trimmed || status !== "ready") return;
           if (trimmed.length > ROCHI_MAX_CHARS) return;
+          playUiSoftSound("micro", "open");
           sendMessage({ text: trimmed });
           setInput("");
         }}
