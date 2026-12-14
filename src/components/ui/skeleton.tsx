@@ -6,7 +6,7 @@ type SkeletonProps = {
   className?: string;
 };
 
-/** Shimmer bone — neutral grey via `.rocha-skeleton` (visible on white + cream). */
+/** Shimmer bone — brand-tinted via `.rocha-skeleton` (sage soft, not cold gray). */
 export function Skeleton({ className }: SkeletonProps) {
   return <div className={cn("rocha-skeleton rounded-md", className)} aria-hidden />;
 }
@@ -897,11 +897,65 @@ export function SkeletonAdminQuotesPanel() {
 }
 
 /** Generic admin shell while protected layout auth resolves. */
+/**
+ * Full admin first-load shell — fake sidebar + content so refresh is not a
+ * gray blank slab, and real AdminNav can stay hidden until settle.
+ */
 export function SkeletonAdminShellPage() {
   return (
-    <SkeletonRegion label="Cargando admin" className="space-y-6">
-      <Skeleton className="h-8 w-40" />
-      <Skeleton className="min-h-[14rem] w-full rounded-lg" />
+    <SkeletonRegion
+      label="Cargando admin"
+      className="admin-shell min-h-[min(70vh,36rem)]"
+    >
+      {/* Desktop sidebar bones — matches sticky w-56 admin nav card */}
+      <div
+        className={cn(
+          "admin-desktop-sidebar rounded-xl border border-[var(--brand-primary)]/20",
+          "bg-[var(--brand-primary-soft)]/90 p-4 shadow-sm",
+        )}
+        aria-hidden
+      >
+        <div className="mb-5 space-y-2">
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-3 w-36" />
+        </div>
+        <div className="space-y-2">
+          {Array.from({ length: 7 }, (_, i) => (
+            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+          ))}
+        </div>
+      </div>
+
+      {/* Mobile nav bar bone */}
+      <div className="admin-mobile-only w-full items-center gap-3" aria-hidden>
+        <Skeleton className="h-10 w-10 shrink-0 rounded-lg" />
+        <Skeleton className="h-8 min-w-0 flex-1 rounded-md" />
+      </div>
+
+      {/* Content column */}
+      <div className="min-w-0 flex-1 space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-48" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div
+          className={cn(
+            ADMIN_SKELETON_CARD,
+            "border-[var(--brand-primary)]/15 bg-[var(--brand-primary-soft)]/40 p-4 sm:p-5",
+          )}
+        >
+          <div className="mb-4 flex flex-wrap gap-3">
+            <Skeleton className="h-16 w-28 rounded-lg" />
+            <Skeleton className="h-16 w-28 rounded-lg" />
+            <Skeleton className="h-16 w-32 rounded-lg" />
+          </div>
+          <Skeleton className="h-40 w-full rounded-lg sm:h-48" />
+        </div>
+        <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
+          <Skeleton className="mb-3 h-5 w-40" />
+          <SkeletonTableRows rows={5} cols={4} admin />
+        </div>
+      </div>
     </SkeletonRegion>
   );
 }

@@ -396,7 +396,7 @@ select:not([multiple]):disabled {
   opacity: 0.5;
 }
 
-/* Skeleton shimmer — neutral grey bones (contrast on white cards + cream page) */
+/* Skeleton shimmer — brand-tinted bones (sage soft, not cold gray blank) */
 @keyframes rocha-skeleton-shimmer {
   0% {
     background-position: 100% 0;
@@ -407,12 +407,11 @@ select:not([multiple]):disabled {
 }
 
 .rocha-skeleton {
-  /* Tailwind neutral-100 / neutral-200 — not brand cream (looks like holes on white) */
   background: linear-gradient(
     90deg,
-    #e6ebee 0%,
-    #d6dee4 45%,
-    #e6ebee 100%
+    color-mix(in srgb, var(--brand-primary-soft) 82%, #b7c9c4) 0%,
+    color-mix(in srgb, var(--brand-primary) 14%, var(--brand-primary-soft)) 45%,
+    color-mix(in srgb, var(--brand-primary-soft) 82%, #b7c9c4) 100%
   );
   background-size: 200% 100%;
   animation: rocha-skeleton-shimmer 1.4s ease-in-out infinite;
