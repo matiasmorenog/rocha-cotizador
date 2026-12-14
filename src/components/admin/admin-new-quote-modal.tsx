@@ -49,7 +49,6 @@ export function AdminNewQuoteModal({
     open: modalOpen,
     setOpen: setSessionOpen,
     minimize,
-    endSession,
     discardSession,
     showShell,
     showChip,
