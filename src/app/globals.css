@@ -2373,14 +2373,6 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   border-top-left-radius: inherit;
   border-top-right-radius: inherit;
 }
-.rochi-chat-scroller {
-  overflow-x: hidden;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-.rochi-chat-row {
-  overflow: visible;
-}
 .rochi-chat-title {
   color: #171717;
 }
@@ -2388,9 +2380,15 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-chat-muted {
   color: #737373;
 }
+.rochi-chat-scroller {
+  overflow-x: hidden;
+  background: #fff;
+}
 .rochi-chat-composer {
   border-color: #e5e5e5;
   background: #fafafa;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 /* Chat bubbles — WhatsApp-ish alignment without copying palette */
@@ -2399,6 +2397,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   align-items: flex-end;
   gap: 0.5rem;
   max-width: 100%;
+  overflow: visible;
 }
 .rochi-chat-row--user {
   justify-content: flex-end;
