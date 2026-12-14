@@ -19,8 +19,11 @@ export function RochiAssistantHost({ enabled }: RochiAssistantHostProps) {
 
   useEffect(() => {
     if (!enabled) return;
-    // Retries inside emphasize cover tab query / Suspense mount lag.
+    // Immediate + delayed flush covers tab query paint without useSearchParams
+    // (avoids Suspense in the admin layout shell).
     flushPendingRochiHighlight();
+    const t = window.setTimeout(() => flushPendingRochiHighlight(), 280);
+    return () => window.clearTimeout(t);
   }, [enabled, pathname]);
 
   if (!enabled) return null;

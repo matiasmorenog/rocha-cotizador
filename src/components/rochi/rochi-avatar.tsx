@@ -15,7 +15,7 @@ type RochiAvatarProps = {
  * Cache-bust so local/dev never sticks on stale Approved rasters.
  * Bump when idle/thinking/talking PNGs change.
  */
-const ROCHI_ASSET_REV = "approved-v6";
+const ROCHI_ASSET_REV = "approved-v7";
 
 /** Live Approved medialuna PNGs only — thinking/talking bake large state markers. */
 const ROCHI_APPROVED_SRC: Record<RochiAvatarState, string> = {

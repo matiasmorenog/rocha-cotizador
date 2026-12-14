@@ -125,6 +125,69 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
 
         {messages.map((message) => {
           const isUser = message.role === "user";
+          const visibleNodes = message.parts.flatMap((part, index) => {
+            if (part.type === "text") {
+              const text = part.text.trim();
+              if (!text) return [];
+              return [
+                <p
+                  key={`${message.id}-t-${index}`}
+                  className="whitespace-pre-wrap"
+                >
+                  {part.text}
+                </p>,
+              ];
+            }
+
+            // Only user-facing tool UI: quote draft confirm. All other tools
+            // (navigateAdmin, lookups, …) stay internal — never dump JSON.
+            if (part.type === "tool-prepareQuoteDraft") {
+              if (part.state === "output-available") {
+                const out = part.output as { error?: string };
+                if (out?.error) {
+                  return [
+                    <p
+                      key={part.toolCallId}
+                      className="text-xs text-red-600"
+                    >
+                      {out.error}
+                    </p>,
+                  ];
+                }
+                const draft = asQuoteDraftProposal(part.output);
+                if (!draft) {
+                  return [
+                    <p
+                      key={part.toolCallId}
+                      className="rochi-chat-muted text-xs"
+                    >
+                      No se pudo armar el borrador.
+                    </p>,
+                  ];
+                }
+                return [
+                  <RochiQuoteDraftConfirm
+                    key={part.toolCallId}
+                    draft={draft}
+                  />,
+                ];
+              }
+              return [
+                <p
+                  key={part.toolCallId}
+                  className="rochi-chat-muted text-xs"
+                >
+                  Preparando borrador…
+                </p>,
+              ];
+            }
+
+            return [];
+          });
+
+          // Tool-only assistant turns: no empty bubble / avatar row.
+          if (visibleNodes.length === 0) return null;
+
           return (
             <div
               key={message.id}
@@ -142,92 +205,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
                     : "rochi-chat-bubble--assistant",
                 )}
               >
-                {message.parts.map((part, index) => {
-                  if (part.type === "text") {
-                    return (
-                      <p
-                        key={`${message.id}-t-${index}`}
-                        className="whitespace-pre-wrap"
-                      >
-                        {part.text}
-                      </p>
-                    );
-                  }
-
-                  if (part.type === "tool-prepareQuoteDraft") {
-                    if (part.state === "output-available") {
-                      const out = part.output as { error?: string };
-                      if (out?.error) {
-                        return (
-                          <p
-                            key={part.toolCallId}
-                            className="text-xs text-red-600"
-                          >
-                            {out.error}
-                          </p>
-                        );
-                      }
-                      const draft = asQuoteDraftProposal(part.output);
-                      if (!draft) {
-                        return (
-                          <p
-                            key={part.toolCallId}
-                            className="rochi-chat-muted text-xs"
-                          >
-                            No se pudo armar el borrador.
-                          </p>
-                        );
-                      }
-                      return (
-                        <RochiQuoteDraftConfirm
-                          key={part.toolCallId}
-                          draft={draft}
-                        />
-                      );
-                    }
-                    return (
-                      <p
-                        key={part.toolCallId}
-                        className="rochi-chat-muted text-xs"
-                      >
-                        Preparando borrador…
-                      </p>
-                    );
-                  }
-
-                  if (part.type.startsWith("tool-")) {
-                    const label = part.type.replace(/^tool-/, "");
-                    if (
-                      "state" in part &&
-                      (part.state === "input-streaming" ||
-                        part.state === "input-available")
-                    ) {
-                      return (
-                        <p
-                          key={part.toolCallId}
-                          className="rochi-chat-muted text-xs"
-                        >
-                          {label}…
-                        </p>
-                      );
-                    }
-                    if ("state" in part && part.state === "output-available") {
-                      return (
-                        <details
-                          key={part.toolCallId}
-                          className="rochi-chat-muted mt-1 text-xs"
-                        >
-                          <summary>{label}</summary>
-                          <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words">
-                            {JSON.stringify(part.output, null, 2)}
-                          </pre>
-                        </details>
-                      );
-                    }
-                  }
-
-                  return null;
-                })}
+                {visibleNodes}
               </div>
             </div>
           );

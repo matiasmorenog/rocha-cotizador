@@ -1,14 +1,16 @@
 /**
  * Client-side temporary emphasize for Rochi deep navigation targets.
- * Looks up `[data-rochi-target="…"]`, scrolls into view, pulse+shake, clears.
+ * Looks up `[data-rochi-target="…"]`, scrolls clear of the chat panel, pulse+shake.
  */
 
 export const ROCHI_EMPHASIZE_CLASS = "rochi-target-emphasize";
 export const ROCHI_PENDING_HIGHLIGHT_KEY = "rochi-pending-highlight";
 
-const EMPHASIZE_MS = 2200;
-const RETRY_MS = 120;
-const MAX_ATTEMPTS = 25;
+const EMPHASIZE_MS = 2800;
+const RETRY_MS = 100;
+const MAX_ATTEMPTS = 40;
+/** Extra gap above the fixed Rochi chat panel when scrolling a target into view. */
+const PANEL_CLEARANCE_PX = 24;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -28,8 +30,51 @@ function findTarget(target: string): HTMLElement | null {
   }
 }
 
+function chatPanelRect(): DOMRect | null {
+  const panel = document.querySelector(".rochi-chat-panel");
+  if (!(panel instanceof HTMLElement)) return null;
+  // Closed panel is unmounted — no obstruction.
+  return panel.getBoundingClientRect();
+}
+
+/**
+ * Scroll so the target sits in view and is not covered by the fixed chat panel.
+ */
+function scrollTargetClearOfPanel(el: HTMLElement): void {
+  const panel = chatPanelRect();
+  const topChrome = 72;
+  const bottomClear = panel
+    ? Math.ceil(window.innerHeight - panel.top + PANEL_CLEARANCE_PX)
+    : 24;
+
+  el.style.scrollMarginTop = `${topChrome}px`;
+  el.style.scrollMarginBottom = `${bottomClear}px`;
+
+  const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
+  el.scrollIntoView({ behavior, block: "nearest", inline: "nearest" });
+
+  // After layout/scroll settle, nudge if still intersecting the panel vertically.
+  const nudge = () => {
+    const rect = el.getBoundingClientRect();
+    const p = chatPanelRect();
+    if (!p) return;
+    // Only nudge when target overlaps the panel's vertical band (bottom of viewport).
+    if (rect.bottom > p.top - PANEL_CLEARANCE_PX) {
+      const delta = rect.bottom - p.top + PANEL_CLEARANCE_PX;
+      window.scrollBy({ top: delta, behavior });
+    }
+  };
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      nudge();
+      window.setTimeout(nudge, prefersReducedMotion() ? 0 : 380);
+    });
+  });
+}
+
 function applyEmphasize(el: HTMLElement): void {
-  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  scrollTargetClearOfPanel(el);
 
   const focusable = el.querySelector<HTMLElement>(
     "input, button, select, textarea, [tabindex]:not([tabindex='-1'])",
@@ -40,7 +85,7 @@ function applyEmphasize(el: HTMLElement): void {
     el.classList.add(ROCHI_EMPHASIZE_CLASS);
     window.setTimeout(() => {
       el.classList.remove(ROCHI_EMPHASIZE_CLASS);
-    }, 800);
+    }, 1200);
     return;
   }
 
@@ -60,7 +105,7 @@ function applyEmphasize(el: HTMLElement): void {
 }
 
 /**
- * Try to emphasize now; if the node is not mounted yet (route transition),
+ * Try to emphasize now; if the node is not mounted yet (route/tab paint),
  * persist and retry briefly.
  */
 export function emphasizeRochiTarget(
@@ -76,7 +121,10 @@ export function emphasizeRochiTarget(
     } catch {
       /* private mode */
     }
-    applyEmphasize(el);
+    // Wait one frame so tab/Suspense content can finish layout.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => applyEmphasize(el));
+    });
     return true;
   }
 
@@ -107,7 +155,7 @@ export function scheduleRochiHighlight(target: string | null | undefined): void 
   emphasizeRochiTarget(target);
 }
 
-/** Flush a pending highlight after pathname changes (admin host). */
+/** Flush a pending highlight after pathname/search changes (admin host). */
 export function flushPendingRochiHighlight(): void {
   if (typeof window === "undefined") return;
   let pending: string | null = null;
