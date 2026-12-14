@@ -17,7 +17,7 @@ import {
   useRochiNavigateAction,
   useRochiOpenQuoteFromText,
 } from "@/components/rochi/rochi-tool-parts";
-import { ROCHI_MAX_CHARS } from "@/lib/rochi/constants";
+import { ROCHI_MAX_CHARS, ROCHI_WELCOME_LINES } from "@/lib/rochi/constants";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
 import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
@@ -178,12 +178,10 @@ export function RochiChatPanel({
         {messages.length === 0 ? (
           <div className="rochi-chat-row rochi-chat-row--assistant">
             <RochiAvatar state="idle" size={40} />
-            <div className="rochi-chat-bubble rochi-chat-bubble--assistant">
-              <p>
-                Hola — puedo llevarte a una sección, buscar clientes/productos,
-                armar un borrador de cotización desde un mensaje, o responder
-                consultas de solo lectura.
-              </p>
+            <div className="rochi-chat-bubble rochi-chat-bubble--assistant space-y-2">
+              {ROCHI_WELCOME_LINES.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
             </div>
           </div>
         ) : null}
