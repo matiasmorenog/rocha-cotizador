@@ -124,6 +124,7 @@ function AdminDraftChipPortal({
   const { present, exiting } = useExitPresence(
     show,
     ADMIN_BOTTOM_STACK_SLOT_MS,
+    { sound: "micro" },
   );
 
   if (!isClient || !present) return null;

@@ -37,6 +37,7 @@ export function TableColumnPicker({
   const { present, exiting, animKey } = useExitPresence(
     open,
     QUOTE_PICKER_FLOAT_MS,
+    { sound: "micro" },
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();

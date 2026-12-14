@@ -105,6 +105,7 @@ export function CustomerAdminCreateModal({
     setOpen,
     minimize,
     endSession,
+    discardSession,
     showShell,
     showChip,
     exiting,
@@ -127,7 +128,7 @@ export function CustomerAdminCreateModal({
 
   function discardDraft() {
     resetFields();
-    endSession();
+    discardSession();
   }
 
   async function onSubmit(e: FormEvent) {

@@ -201,7 +201,7 @@ export function QuotesAdminPanel({
     present: latePresent,
     exiting: lateExiting,
     animKey: lateAnimKey,
-  } = useExitPresence(lateOpen, QUOTE_PICKER_FLOAT_MS);
+  } = useExitPresence(lateOpen, QUOTE_PICKER_FLOAT_MS, { sound: "micro" });
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {

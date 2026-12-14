@@ -285,7 +285,7 @@ function ProductPickerInner({
     present: floatPresent,
     exiting: floatExiting,
     animKey: floatAnimKey,
-  } = useExitPresence(floatingOpen, QUOTE_PICKER_FLOAT_MS);
+  } = useExitPresence(floatingOpen, QUOTE_PICKER_FLOAT_MS, { sound: "micro" });
   const floatingStyle = useAnchoredFloatingStyle(anchorRef, floatPresent);
 
   const activeHighlight =

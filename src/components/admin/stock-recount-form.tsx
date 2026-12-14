@@ -158,6 +158,7 @@ export function StockRecountForm({
     sessionActive,
     minimize,
     endSession,
+    discardSession,
     showShell,
     showChip,
     exiting,
@@ -177,7 +178,7 @@ export function StockRecountForm({
     setPicked(null);
     setError(null);
     setMessage(null);
-    endSession();
+    discardSession();
   }
 
   useEffect(() => {

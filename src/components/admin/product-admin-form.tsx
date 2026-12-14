@@ -87,6 +87,7 @@ export function ProductAdminForm({
     setOpen,
     minimize,
     endSession,
+    discardSession,
     showShell,
     showChip,
     exiting,
@@ -109,7 +110,7 @@ export function ProductAdminForm({
 
   function discardDraft() {
     resetFields();
-    endSession();
+    discardSession();
   }
 
   function onRubroChange(nextRubro: string) {

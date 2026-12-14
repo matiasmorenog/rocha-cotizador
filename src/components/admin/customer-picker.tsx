@@ -189,7 +189,7 @@ export function CustomerPicker({
     present: floatPresent,
     exiting: floatExiting,
     animKey: floatAnimKey,
-  } = useExitPresence(showList, QUOTE_PICKER_FLOAT_MS);
+  } = useExitPresence(showList, QUOTE_PICKER_FLOAT_MS, { sound: "micro" });
   const floatingStyle = useAnchoredFloatingStyle(anchorRef, floatPresent);
 
   const activeHighlight =

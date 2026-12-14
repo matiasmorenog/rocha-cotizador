@@ -197,6 +197,7 @@ function AdminMobileDrawer({
   const { present, exiting, animKey } = useExitPresence(
     open && !skipExit,
     QUOTE_PICKER_FLOAT_MS,
+    { sound: "panel" },
   );
 
   useEffect(() => {
