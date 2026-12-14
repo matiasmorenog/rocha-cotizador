@@ -182,7 +182,7 @@ export function CustomersAdminPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
         <div data-rochi-target="customers-search" className="min-w-0 flex-1">
           <Input
             value={query}
@@ -192,7 +192,7 @@ export function CustomersAdminPanel({
             className="w-full"
           />
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-3">
           <TableColumnPicker
             columns={toggleableColumns}
             isVisible={isVisible}
