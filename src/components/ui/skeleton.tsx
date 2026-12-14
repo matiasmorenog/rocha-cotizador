@@ -902,7 +902,7 @@ export function SkeletonAdminQuotesPage() {
 /** Cotizaciones filters + table (title already painted above Suspense). */
 export function SkeletonAdminQuotesPanel() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -919,7 +919,7 @@ export function SkeletonAdminQuotesPanel() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
         <Skeleton className="h-10 min-w-0 flex-1 rounded-md" />
         <Skeleton className="h-10 w-40 shrink-0 rounded-md" />
       </div>

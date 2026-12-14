@@ -101,7 +101,7 @@ export function PlatformPaymentsPanel({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-neutral-600">
           Mes calendario (Argentina).

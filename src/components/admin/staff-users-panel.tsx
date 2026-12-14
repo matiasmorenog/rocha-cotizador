@@ -66,7 +66,7 @@ export function StaffUsersPanel({
   });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-neutral-600">
           Alta de administradores del equipo. El acceso de stock de sucursales es

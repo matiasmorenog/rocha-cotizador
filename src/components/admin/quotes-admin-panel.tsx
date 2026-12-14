@@ -476,7 +476,7 @@ export function QuotesAdminPanel({
       : "Sin productos en este rango";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
         <form onSubmit={onFilter} className="space-y-4">
           <div className="space-y-1">
@@ -577,7 +577,7 @@ export function QuotesAdminPanel({
 
       {view === "list" ? (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
             <Input
               ref={searchInputRef}
               value={query}
@@ -723,7 +723,7 @@ export function QuotesAdminPanel({
         </>
       ) : (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
