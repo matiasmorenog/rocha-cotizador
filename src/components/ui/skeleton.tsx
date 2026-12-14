@@ -854,7 +854,7 @@ export function SkeletonAdminDashboardPage() {
 /** Clientes / productos body — Excel sync + search/CTA + table (title outside). */
 export function SkeletonAdminListBody() {
   return (
-    <>
+    <div className="space-y-6">
       <SkeletonExcelSyncPanel />
       <div className="space-y-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
@@ -863,7 +863,7 @@ export function SkeletonAdminListBody() {
         </div>
         <SkeletonTableRows rows={8} cols={5} admin />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -902,7 +902,7 @@ export function SkeletonAdminQuotesPage() {
 /** Cotizaciones filters + table (title already painted above Suspense). */
 export function SkeletonAdminQuotesPanel() {
   return (
-    <>
+    <div className="space-y-6">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -924,7 +924,7 @@ export function SkeletonAdminQuotesPanel() {
         <Skeleton className="h-10 w-40 shrink-0 rounded-md" />
       </div>
       <SkeletonTableRows rows={8} cols={6} admin tableMinWidth="min-w-[42rem]" />
-    </>
+    </div>
   );
 }
 
@@ -1065,7 +1065,7 @@ export function SkeletonAdminDashboardMetrics({
 /** Listas de precios body — create card + table (title outside). */
 export function SkeletonAdminPriceListsBody() {
   return (
-    <>
+    <div className="space-y-6">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div className="min-w-0 flex-1 space-y-1">
@@ -1083,7 +1083,7 @@ export function SkeletonAdminPriceListsBody() {
         </div>
       </div>
       <SkeletonTableRows rows={5} cols={6} admin />
-    </>
+    </div>
   );
 }
 
@@ -1138,7 +1138,7 @@ export function SkeletonAdminStockSummaryBody({
 /** Stock body — tabs/filters/summary/history (page header chrome outside). */
 export function SkeletonAdminStockBody() {
   return (
-    <>
+    <div className="space-y-6">
       <div className="flex justify-end">
         <Skeleton className="h-10 w-40 shrink-0 rounded-md" />
       </div>
@@ -1173,7 +1173,7 @@ export function SkeletonAdminStockBody() {
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 

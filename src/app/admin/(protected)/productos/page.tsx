@@ -9,7 +9,7 @@ async function ProductosBody() {
   const { products: tableRows, priceLists: orderedLists, rubros } =
     await getAdminProductosPageData();
   return (
-    <>
+    <div className="space-y-6">
       <ExcelSyncPanel
         exportUrl="/api/admin/products/export"
         importUrl="/api/admin/products/import"
@@ -21,7 +21,7 @@ async function ProductosBody() {
         priceLists={orderedLists}
         rubros={rubros}
       />
-    </>
+    </div>
   );
 }
 
