@@ -5,7 +5,9 @@ import {
   customerExtractionGroundedInText,
   matchCustomerFromCatalog,
   matchProductFromCatalog,
+  matchedLineFromSuggestion,
   scoreProductMatch,
+  suggestProductAlternatives,
   toCatalogCustomer,
   toCatalogProduct,
 } from "@/lib/quote-from-text/catalog-match";
@@ -99,6 +101,61 @@ describe("matchProductFromCatalog", () => {
       catalog,
     );
     assert.equal(hit, null);
+  });
+});
+
+describe("suggestProductAlternatives", () => {
+  it("returns empty when nothing close", () => {
+    const alts = suggestProductAlternatives(
+      item({ productQuery: "unicornio espacial", qty: 1 }),
+      catalog,
+    );
+    assert.equal(alts.length, 0);
+  });
+
+  it("surfaces near-miss stem without auto-match", () => {
+    // Informal diminutive — soft stem score only (not auto-match).
+    const query = item({ productQuery: "jamoncito", qty: 2 });
+    assert.equal(matchProductFromCatalog(query, catalog), null);
+    const alts = suggestProductAlternatives(query, catalog);
+    assert.ok(alts.length >= 1);
+    assert.equal(alts[0]!.productId, "p-jamon");
+    assert.ok(alts[0]!.score < 45);
+  });
+
+  it("mapExtraction attaches suggestions on unmatched", () => {
+    const { unmatched } = mapExtractionToQuoteLines(
+      [item({ productQuery: "jamoncito", qty: 2 })],
+      { catalog },
+    );
+    assert.equal(unmatched.length, 1);
+    assert.ok((unmatched[0]!.suggestions?.length ?? 0) >= 1);
+  });
+
+  it("matchedLineFromSuggestion keeps qty and opt-in product", () => {
+    const unmatched = {
+      productQuery: "jamoncito",
+      productCode: null,
+      qty: 3,
+      orderByUnit: false,
+      note: null,
+      reason: "Sin coincidencia clara en catálogo",
+      suggestions: [],
+    };
+    const line = matchedLineFromSuggestion({
+      unmatched,
+      suggestion: {
+        productId: "p-jamon",
+        code: "101",
+        name: "Jamón crudo",
+        score: 22,
+        allowsUnitOrder: false,
+      },
+      unitPrice: 12000,
+    });
+    assert.equal(line.productId, "p-jamon");
+    assert.equal(line.qty, 3);
+    assert.equal(line.matchedFrom, "jamoncito");
   });
 });
 
