@@ -767,7 +767,7 @@ select:not([multiple]):disabled {
   Remito edit chrome exit: fade action buttons while column width FLIPs shut
   (useSmoothColumnWidths soft-hides data-col-collapse under auto to measure
   true content next-widths — not equalized fixed tracks). Per-row weigh/edit
-  panels use admin-late-row-enter/exit. Keep in sync with SEARCH_TABLE_RESIZE_MS.
+  panels use remito-edit-panel-enter/exit. Keep in sync with SEARCH_TABLE_RESIZE_MS.
 */
 @keyframes remito-edit-chrome-exit {
   from {
@@ -989,28 +989,6 @@ select:not([multiple]):disabled {
 
 .quote-unit-banner-exit {
   animation: quote-unit-banner-close 0.2s ease-in both;
-}
-
-/*
-  Admin cotizaciones: after-cutoff rows expand/collapse.
-  Fade + slight slide on <tr> (~200ms); height via cell 0fr↔1fr
-  (same shell as draft rows) so table grow/shrink eases with content.
-  Keep-mount via useExitPresence; reduced-motion → instant unmount.
-*/
-.admin-late-row-enter {
-  animation: quote-draft-row-enter 0.2s ease-out both;
-}
-
-.admin-late-row-exit {
-  animation: quote-draft-row-exit 0.2s ease-in both;
-}
-
-.admin-late-row-enter .quote-draft-row-cell-shell {
-  animation: quote-draft-cell-open 0.2s ease-out both;
-}
-
-.admin-late-row-exit .quote-draft-row-cell-shell {
-  animation: quote-draft-cell-close 0.2s ease-in both;
 }
 
 /*
@@ -1713,10 +1691,6 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .quote-unit-warn-exit,
   .quote-unit-banner-enter,
   .quote-unit-banner-exit,
-  .admin-late-row-enter,
-  .admin-late-row-exit,
-  .admin-late-row-enter .quote-draft-row-cell-shell,
-  .admin-late-row-exit .quote-draft-row-cell-shell,
   .remito-edit-panel-enter .quote-draft-row-cell-shell,
   .remito-edit-panel-exit .quote-draft-row-cell-shell,
   .admin-drawer-backdrop-enter,
@@ -1857,10 +1831,6 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .quote-draft-row-exit,
   .quote-draft-row-exit-soft,
   .quote-draft-row-exit .quote-draft-row-cell-shell,
-  .admin-late-row-enter,
-  .admin-late-row-exit,
-  .admin-late-row-enter .quote-draft-row-cell-shell,
-  .admin-late-row-exit .quote-draft-row-cell-shell,
   .remito-edit-panel-enter .quote-draft-row-cell-shell,
   .remito-edit-panel-exit .quote-draft-row-cell-shell,
   .remito-edit-chrome-exit {

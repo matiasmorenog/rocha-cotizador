@@ -5,8 +5,6 @@ import { getRochaSubscriptionStatus } from "@/lib/subscription-payments";
 import { isSubscriptionBillingEnabled } from "@/lib/subscription-billing";
 import { parseConfigTab } from "@/lib/admin-config-tabs";
 import { PushNotificationsSettings } from "@/components/admin/push-notifications-settings";
-import { OrderCutoffSettingsSection } from "@/components/admin/order-cutoff-settings-section";
-import { OrderCutoffSettingsSectionSkeleton } from "@/components/admin/order-cutoff-settings-section-skeleton";
 import { SubscriptionStatusSection } from "@/components/admin/subscription-status-section";
 import { WhatsAppSettingsSection } from "@/components/admin/whatsapp-settings-section";
 import { WhatsAppSettingsSectionSkeleton } from "@/components/admin/whatsapp-settings-section-skeleton";
@@ -38,27 +36,6 @@ export default async function AdminConfigPage({
     tab === "cuenta"
       ? await listPasskeysForOwner("USER", session.user.id)
       : [];
-
-  if (tab === "cotizaciones") {
-    // Reachable only while ORDER_CUTOFF_ENFORCEMENT_ENABLED is true
-    // (`parseConfigTab` hides/redirects when paused).
-    return (
-      <section className="max-w-2xl rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-neutral-500">
-          Cotizaciones
-        </h2>
-        {canEditAppSettings ? (
-          <Suspense fallback={<OrderCutoffSettingsSectionSkeleton />}>
-            <OrderCutoffSettingsSection />
-          </Suspense>
-        ) : (
-          <p className="text-sm text-neutral-600">
-            No tenés permiso para editar la configuración de cotizaciones.
-          </p>
-        )}
-      </section>
-    );
-  }
 
   if (tab === "notificaciones") {
     return (

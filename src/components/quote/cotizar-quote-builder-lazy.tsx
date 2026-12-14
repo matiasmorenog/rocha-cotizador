@@ -11,10 +11,6 @@ const QuoteBuilder = dynamic(
   },
 );
 
-export function CotizarQuoteBuilder({
-  orderCutoffHourAr,
-}: {
-  orderCutoffHourAr: number;
-}) {
-  return <QuoteBuilder orderCutoffHourAr={orderCutoffHourAr} />;
+export function CotizarQuoteBuilder() {
+  return <QuoteBuilder />;
 }

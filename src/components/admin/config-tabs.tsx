@@ -10,7 +10,6 @@ import {
 } from "@/lib/admin-config-tabs";
 
 const TAB_LABELS: Record<ConfigTab, string> = {
-  cotizaciones: "Cotizaciones",
   notificaciones: "Notificaciones",
   servicio: "Servicio",
   cuenta: "Cuenta",
