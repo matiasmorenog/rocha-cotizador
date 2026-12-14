@@ -465,21 +465,18 @@ select:not([multiple]):disabled {
   animation-delay: var(--hub-enter-delay, 0ms);
 }
 
-/* Admin section title — soft fade when chrome text changes (shell stays put). */
+/* Admin section title — opacity only (no lift) when chrome text changes. */
 @keyframes admin-module-chrome-crossfade {
   from {
     opacity: 0;
-    transform: translateY(0.2rem);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
 .admin-module-chrome-crossfade {
-  animation: admin-module-chrome-crossfade 0.28s cubic-bezier(0.22, 1, 0.36, 1)
-    both;
+  animation: admin-module-chrome-crossfade 0.22s ease both;
 }
 
 @media (prefers-reduced-motion: reduce) {
