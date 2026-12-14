@@ -7,7 +7,6 @@ import { AdminModulePageHeader } from "@/components/admin/admin-module-page-head
 import { StockPageHeader } from "@/components/admin/stock-page-header";
 import { CotizacionesTransitionLink } from "@/components/admin/cotizaciones-route-transition";
 import { adminModuleChromeForPath } from "@/lib/admin-module-chrome";
-import { parseStockTab } from "@/lib/admin-stock-data";
 import { staffHasPermission } from "@/lib/staff-permissions";
 import type { StockModuleKey } from "@/lib/stock-product-kind-shared";
 
@@ -16,7 +15,8 @@ function isPriceListDetailPath(path: string) {
   return /^\/admin\/listas-precios\/[^/]+\/?$/.test(path);
 }
 
-function stockModuleForTab(tab: ReturnType<typeof parseStockTab>): StockModuleKey {
+/** Local copy — avoid importing admin-stock-data (server cache) into this client module. */
+function stockModuleFromTabParam(tab: string | null): StockModuleKey {
   if (tab === "consumibles") return "CONSUMABLES";
   if (tab === "activos") return "ACTIVOS";
   return "DESPERDICIOS";
@@ -50,12 +50,11 @@ export function AdminStableModuleChrome() {
     pathname.startsWith("/admin/consumibles") ||
     pathname.startsWith("/admin/mermas")
   ) {
-    const tab = parseStockTab(searchParams.get("tab") ?? undefined);
     return (
       <StockPageHeader
         title="Stock"
         description="Desperdicios, consumibles y activos del local por sucursal."
-        stockModule={stockModuleForTab(tab)}
+        stockModule={stockModuleFromTabParam(searchParams.get("tab"))}
       />
     );
   }
