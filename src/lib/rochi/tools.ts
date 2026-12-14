@@ -115,12 +115,14 @@ export function createRochiTools(opts: {
 
     prepareQuoteDraft: tool({
       description:
-        "Interpretar un pedido en lenguaje natural y proponer un borrador de cotización (ítems + cliente si se puede). NO guarda. El usuario debe confirmar en la UI antes de precargar el formulario. Si no hay cliente, la UI pedirá elegir/crear uno.",
+        "Interpretar un pedido en lenguaje natural (o texto transcripto de una foto adjunta) y proponer un borrador de cotización (ítems + cliente si se puede). NO guarda. El usuario debe confirmar en la UI antes de precargar el formulario. Si no hay cliente, la UI pedirá elegir/crear uno.",
       inputSchema: z.object({
         text: z
           .string()
           .min(1)
-          .describe("Mensaje del cliente / pedido en texto libre"),
+          .describe(
+            "Mensaje del cliente / pedido en texto libre, o transcripto fiel de una foto adjunta",
+          ),
         customerId: z
           .string()
           .nullable()
