@@ -8,10 +8,10 @@
 - [x] Local `.env`: Neon `development` (direct) + `SEED_TARGET=development` — **no** seed contra prod
 - [ ] **Go-live:** passwords seed (admin + PINs clientes) se quedan como están hasta que el admin real diga que go-live está listo. Rotar **recién al último momento** antes del uso real en producción — no cambiar seed ni rotar nada ahora.
 
-## IA (diferido — decisión Matías)
+## IA / Rochi
 
-- [ ] **Cotización desde texto libre** — ya implementado en [PR #174](https://github.com/matiasmorenog/rocha-cotizador/pull/174) (draft, on-hold). Activación pendiente: setear `QUOTE_FROM_TEXT_ENABLED` y `AI_GATEWAY_API_KEY` en Vercel; confirmar que el modelo esté en AI Gateway Free Tier o cambiar `QUOTE_FROM_TEXT_MODEL`; definir budget de Gateway antes de prod.
-- [ ] **Asistente RAG** sobre lista de precios y condiciones para responder consultas.
+- [x] **Cotización desde texto libre** — merged vía [#174](https://github.com/matiasmorenog/rocha-cotizador/pull/174); Rochi v1 (#176) lo reutiliza con `prepareQuoteDraft`. Activación: `QUOTE_FROM_TEXT_ENABLED` / `ROCHI_ENABLED` + `AI_GATEWAY_API_KEY`; modelo Free Tier o override; budget Gateway antes de prod.
 - [ ] **Leer adjuntos** del pedido (PDF o foto) para precargar la cotización.
+- [ ] **Asistente RAG** sobre lista de precios y condiciones para responder consultas.
 - [ ] **Sugerir ítems o alternativas** cuando algo no matchea con el catálogo.
 - [ ] **Redactar el mail** de respuesta con la cotización.
