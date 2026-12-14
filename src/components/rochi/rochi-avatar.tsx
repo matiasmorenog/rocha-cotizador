@@ -12,23 +12,20 @@ type RochiAvatarProps = {
 };
 
 /**
- * Cache-bust so local/dev never sticks on old option-a/b bocetos.
- * Bump when Approved raster changes.
+ * Cache-bust so local/dev never sticks on stale Approved rasters.
+ * Bump when idle/thinking/talking PNGs change.
  */
-const ROCHI_SVG_REV = "approved-v5";
+const ROCHI_ASSET_REV = "approved-v6";
 
-/**
- * Canonical Approved medialuna — crop from `rochi-concept-approved.jpg`.
- * PNG (not option-a/b vector boceto). Matching `.svg` embeds same raster.
- */
+/** Live Approved medialuna PNGs only — thinking/talking bake large state markers. */
 const ROCHI_APPROVED_SRC: Record<RochiAvatarState, string> = {
-  idle: `/brand/rochi-approved.png?v=${ROCHI_SVG_REV}`,
-  thinking: `/brand/rochi-approved-thinking.png?v=${ROCHI_SVG_REV}`,
-  talking: `/brand/rochi-approved-talking.png?v=${ROCHI_SVG_REV}`,
+  idle: `/brand/rochi-approved.png?v=${ROCHI_ASSET_REV}`,
+  thinking: `/brand/rochi-approved-thinking.png?v=${ROCHI_ASSET_REV}`,
+  talking: `/brand/rochi-approved-talking.png?v=${ROCHI_ASSET_REV}`,
 };
 
 /**
- * FAB/chat avatar loads Approved concept raster from `/public/brand/`.
+ * FAB/chat avatar loads Approved rasters from `/public/brand/`.
  * Fit/shadow live in `.rochi-avatar` CSS — never CSS background (no tile/clip).
  */
 export function RochiAvatar({

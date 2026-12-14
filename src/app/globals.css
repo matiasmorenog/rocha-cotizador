@@ -2266,17 +2266,9 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 }
 
 /* ——— Rochi assistant ——— */
-@keyframes rochi-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.12); }
-}
 @keyframes rochi-bounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }
-}
-@keyframes rochi-dot-pulse {
-  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-1px); }
 }
 @keyframes rochi-panel-enter {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
@@ -2301,26 +2293,10 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   -webkit-user-drag: none;
 }
 
-.rochi-avatar--idle .rochi-avatar__eye {
-  transform-origin: center;
-  transform-box: fill-box;
-  animation: rochi-blink 4.5s ease-in-out infinite;
-}
-.rochi-avatar--idle .rochi-avatar__eye:nth-child(2) {
-  animation-delay: 0.08s;
-}
+/* Thinking/talking markers are baked into PNGs — no DOM eye/dot overlays. */
 .rochi-avatar--talking {
   animation: rochi-bounce 0.7s ease-in-out infinite;
   transform-origin: center bottom;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--1 {
-  animation: rochi-dot-pulse 1.2s ease-in-out infinite;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--2 {
-  animation: rochi-dot-pulse 1.2s ease-in-out 0.15s infinite;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--3 {
-  animation: rochi-dot-pulse 1.2s ease-in-out 0.3s infinite;
 }
 
 .rochi-fab {
@@ -2553,11 +2529,7 @@ html[data-admin-theme="dark"] .rochi-chat-input::placeholder {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rochi-avatar--idle .rochi-avatar__eye,
   .rochi-avatar--talking,
-  .rochi-avatar--thinking .rochi-avatar__dot--1,
-  .rochi-avatar--thinking .rochi-avatar__dot--2,
-  .rochi-avatar--thinking .rochi-avatar__dot--3,
   .rochi-chat-panel,
   .rochi-fab,
   .rochi-target-emphasize {
