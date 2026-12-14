@@ -9,7 +9,12 @@ import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
 import { cn } from "@/lib/utils";
 import { useQuoteDraftStore } from "@/stores/quote-draft-store";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
-import type { QuoteFromTextResponse } from "@/lib/quote-from-text/schema";
+import { matchedLineFromSuggestion } from "@/lib/quote-from-text/catalog-match";
+import type {
+  QuoteFromTextResponse,
+  QuoteFromTextSuggestion,
+  QuoteFromTextUnmatched,
+} from "@/lib/quote-from-text/schema";
 import { QUOTE_FROM_TEXT_MAX_CHARS } from "@/lib/quote-from-text/constants";
 
 type QuoteFromTextPanelProps = {
@@ -168,6 +173,80 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
     }
   }
 
+  async function applySuggestion(
+    unmatchedItem: QuoteFromTextUnmatched,
+    suggestion: QuoteFromTextSuggestion,
+  ) {
+    setError(null);
+    const draft = useModalDraftStore.getState().adminNewQuote;
+    const effectiveCustomer = draft.customer;
+
+    const aiLineBase = matchedLineFromSuggestion({
+      unmatched: unmatchedItem,
+      suggestion,
+      unitPrice: 0,
+    });
+    const aiLine = {
+      productId: aiLineBase.productId,
+      code: aiLineBase.code,
+      name: aiLineBase.name,
+      qty: aiLineBase.qty,
+      orderByUnit: aiLineBase.orderByUnit,
+      allowsUnitOrder: aiLineBase.allowsUnitOrder,
+    };
+
+    if (effectiveCustomer) {
+      const priceRes = await fetch(
+        `/api/products/catalog?customerId=${encodeURIComponent(effectiveCustomer.id)}`,
+      );
+      const priceData = (await priceRes.json().catch(() => ({}))) as {
+        unitPrices?: Record<string, number>;
+        error?: string;
+      };
+      if (!priceRes.ok) {
+        setError(
+          priceData.error ?? "No se pudieron cargar precios del cliente",
+        );
+        return;
+      }
+      const unitPrice = priceData.unitPrices?.[aiLine.code];
+      if (unitPrice == null || !Number.isFinite(unitPrice)) {
+        setError(`Sin precio de lista para ${aiLine.code}`);
+        return;
+      }
+      addOrUpdate({ ...aiLine, unitPrice });
+      const suggested = new Set(draft.suggestedProductIds);
+      suggested.add(aiLine.productId);
+      patchAdminNewQuote({
+        suggestedProductIds: [...suggested],
+      });
+    } else {
+      const pending = [...draft.pendingAiLines];
+      const existing = pending.findIndex(
+        (l) =>
+          l.productId === aiLine.productId &&
+          l.orderByUnit === aiLine.orderByUnit,
+      );
+      if (existing >= 0) {
+        pending[existing] = {
+          ...pending[existing]!,
+          qty: pending[existing]!.qty + aiLine.qty,
+        };
+      } else {
+        pending.push(aiLine);
+      }
+      patchAdminNewQuote({
+        pendingAiLines: pending,
+        focusSearchToken: draft.focusSearchToken + 1,
+        customerAttentionToken: draft.customerAttentionToken + 1,
+      });
+    }
+
+    setUnmatched((prev) =>
+      prev.filter((row) => row.productQuery !== unmatchedItem.productQuery),
+    );
+  }
+
   // Rochi handoff: inject pasted order into this same panel, then interpret.
   useEffect(() => {
     if (!enabled) return;
@@ -269,12 +348,32 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
       {unmatched.length > 0 ? (
         <div className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">
           <p className="font-medium">Sin match en catálogo (revisá a mano):</p>
-          <ul className="mt-1 list-inside list-disc">
+          <ul className="mt-1 space-y-2">
             {unmatched.map((u, i) => (
-              <li key={`${u.productQuery}-${i}`}>
-                {u.productQuery}
-                {u.qty != null ? ` · cant. ${u.qty}` : ""}
-                {u.reason ? ` — ${u.reason}` : ""}
+              <li key={`${u.productQuery}-${i}`} className="list-none">
+                <p>
+                  <span className="font-medium">{u.productQuery}</span>
+                  {u.qty != null ? ` · cant. ${u.qty}` : ""}
+                  {u.reason ? ` — ${u.reason}` : ""}
+                </p>
+                {(u.suggestions?.length ?? 0) > 0 ? (
+                  <div className="mt-1 flex flex-wrap gap-1.5">
+                    <span className="text-xs text-amber-800/80">¿Quizás:</span>
+                    {u.suggestions!.map((s) => (
+                      <Button
+                        key={s.productId}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        disabled={loading}
+                        onClick={() => void applySuggestion(u, s)}
+                      >
+                        {s.code} · {s.name}
+                      </Button>
+                    ))}
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>

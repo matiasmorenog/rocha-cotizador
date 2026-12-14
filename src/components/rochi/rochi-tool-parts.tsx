@@ -1,8 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { matchedLineFromSuggestion } from "@/lib/quote-from-text/catalog-match";
+import type {
+  QuoteFromTextMatchedLine,
+  QuoteFromTextSuggestion,
+  QuoteFromTextUnmatched,
+} from "@/lib/quote-from-text/schema";
 import { applyRochiQuoteDraftProposal } from "@/lib/rochi/apply-quote-client";
 import { scheduleRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { mapRochiNavigate } from "@/lib/rochi/navigate";
@@ -23,6 +29,44 @@ export function RochiQuoteDraftConfirm({
   const [done, setDone] = useState(false);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lines, setLines] = useState<QuoteFromTextMatchedLine[]>(draft.lines);
+  const [unmatched, setUnmatched] = useState<QuoteFromTextUnmatched[]>(
+    draft.unmatched,
+  );
+
+  const workingDraft = useMemo(
+    () => ({ ...draft, lines, unmatched }),
+    [draft, lines, unmatched],
+  );
+
+  function acceptSuggestion(
+    unmatchedItem: QuoteFromTextUnmatched,
+    suggestion: QuoteFromTextSuggestion,
+  ) {
+    const unitPrice =
+      draft.lines.find((l) => l.productId === suggestion.productId)
+        ?.unitPrice ?? 0;
+    const line = matchedLineFromSuggestion({
+      unmatched: unmatchedItem,
+      suggestion,
+      unitPrice,
+    });
+    setLines((prev) => {
+      const key = `${line.productId}:${line.orderByUnit ? "u" : "k"}`;
+      const existing = prev.find(
+        (l) => `${l.productId}:${l.orderByUnit ? "u" : "k"}` === key,
+      );
+      if (existing) {
+        return prev.map((l) =>
+          l === existing ? { ...l, qty: l.qty + line.qty } : l,
+        );
+      }
+      return [...prev, line];
+    });
+    setUnmatched((prev) =>
+      prev.filter((row) => row.productQuery !== unmatchedItem.productQuery),
+    );
+  }
 
   if (denied) {
     return (
@@ -43,7 +87,7 @@ export function RochiQuoteDraftConfirm({
         Borrador de cotización
       </p>
       <div className="mt-2 space-y-1 leading-relaxed text-neutral-600 dark:text-neutral-300">
-        {draft.customer ? (
+        {workingDraft.customer ? (
           <p>
             <span className="text-neutral-500 dark:text-neutral-400">
               Cliente
@@ -51,7 +95,7 @@ export function RochiQuoteDraftConfirm({
             <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
               ·
             </span>
-            {draft.customer.code} {draft.customer.name}
+            {workingDraft.customer.code} {workingDraft.customer.name}
           </p>
         ) : (
           <p className="text-amber-800 dark:text-amber-200">
@@ -63,12 +107,40 @@ export function RochiQuoteDraftConfirm({
           <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
             ·
           </span>
-          {draft.lines.length}
-          {draft.unmatched.length > 0
-            ? ` · sin match: ${draft.unmatched.length}`
-            : ""}
+          {lines.length}
+          {unmatched.length > 0 ? ` · sin match: ${unmatched.length}` : ""}
         </p>
       </div>
+      {unmatched.length > 0 ? (
+        <ul className="mt-2 space-y-2 text-neutral-700 dark:text-neutral-200">
+          {unmatched.map((u, i) => (
+            <li key={`${u.productQuery}-${i}`}>
+              <p>
+                Sin match: <span className="font-medium">{u.productQuery}</span>
+                {u.qty != null ? ` · ${u.qty}` : ""}
+              </p>
+              {(u.suggestions?.length ?? 0) > 0 ? (
+                <div className="mt-1 flex flex-wrap gap-1">
+                  <span className="text-[10px] text-neutral-500">¿Quizás:</span>
+                  {u.suggestions!.map((s) => (
+                    <Button
+                      key={s.productId}
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-6 px-1.5 text-[10px]"
+                      disabled={busy}
+                      onClick={() => acceptSuggestion(u, s)}
+                    >
+                      {s.code} · {s.name}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {error ? <p className="mt-2 text-red-600">{error}</p> : null}
       <div className="mt-3 flex flex-row flex-nowrap items-center gap-2">
         <Button
@@ -79,7 +151,7 @@ export function RochiQuoteDraftConfirm({
           onClick={async () => {
             setBusy(true);
             setError(null);
-            const res = await applyRochiQuoteDraftProposal(draft);
+            const res = await applyRochiQuoteDraftProposal(workingDraft);
             setBusy(false);
             if (!res.ok) {
               setError(res.error);

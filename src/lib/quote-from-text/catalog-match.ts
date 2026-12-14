@@ -7,8 +7,21 @@ import type {
   QuoteFromTextExtraction,
   QuoteFromTextItem,
   QuoteFromTextMatchedLine,
+  QuoteFromTextSuggestion,
   QuoteFromTextUnmatched,
 } from "@/lib/quote-from-text/schema";
+
+/** Auto-match threshold — below this → unmatched (+ optional suggestions). */
+export const CATALOG_MATCH_MIN_SCORE = 45;
+
+/** Minimum score to surface as a suggestion (never auto-applied). */
+export const CATALOG_SUGGEST_MIN_SCORE = 15;
+
+/** Floor score for search-index hits that fail auto-match (still opt-in). */
+export const CATALOG_SUGGEST_SEARCH_FLOOR = 22;
+
+/** Max near-miss alternatives per unmatched mention. */
+export const CATALOG_SUGGEST_TAKE = 3;
 
 export type CatalogProduct = {
   id: string;
@@ -161,7 +174,7 @@ export function matchProductFromCatalog(
   }
 
   // Fallback: linear score over catalog when search index misses short needles.
-  if (!best || bestScore < 45) {
+  if (!best || bestScore < CATALOG_MATCH_MIN_SCORE) {
     for (const p of catalog) {
       const score = scoreProductMatch(p, query, codeHint);
       if (score > bestScore) {
@@ -171,7 +184,90 @@ export function matchProductFromCatalog(
     }
   }
 
-  return bestScore >= 45 ? best : null;
+  return bestScore >= CATALOG_MATCH_MIN_SCORE ? best : null;
+}
+
+/**
+ * Rank near-miss catalog products for an unmatched extraction item.
+ * Never invents SKUs — only scored existing catalog rows below auto-match.
+ */
+/**
+ * Softer score for suggestions only (never auto-match).
+ * Catches stems/typos that `scoreProductMatch` leaves at 0 (e.g. "jamoncito" → "jamón").
+ */
+function softSuggestionScore(
+  product: CatalogProduct,
+  query: string,
+  codeHint: string | null,
+): number {
+  const hard = scoreProductMatch(product, query, codeHint);
+  if (hard > 0) return hard;
+
+  const q = foldSearchText(query.trim());
+  if (!q) return 0;
+  const qTokens = significantTokens(q);
+  const nTokens = significantTokens(product.nameLower);
+  if (qTokens.length === 0 || nTokens.length === 0) return 0;
+
+  let softHits = 0;
+  for (const qt of qTokens) {
+    if (
+      nTokens.some((nt) => {
+        if (nt === qt) return true;
+        // Stem-ish: "jamoncito" starts with "jamon"
+        if (qt.length >= 5 && nt.length >= 4 && qt.startsWith(nt)) return true;
+        if (nt.length >= 5 && qt.length >= 4 && nt.startsWith(qt)) return true;
+        return false;
+      })
+    ) {
+      softHits += 1;
+    }
+  }
+  if (softHits === 0) return 0;
+  // Keep below auto-match threshold.
+  return Math.min(40, 18 + softHits * 8);
+}
+
+export function suggestProductAlternatives(
+  item: QuoteFromTextItem,
+  catalog: readonly CatalogProduct[],
+  take = CATALOG_SUGGEST_TAKE,
+): QuoteFromTextSuggestion[] {
+  const codeHint = item.productCode?.trim() || null;
+  const query = item.productQuery.trim();
+  if (!query && !codeHint) return [];
+
+  const index = buildProductSearchIndex(catalog);
+  const searchHitIds = new Set<string>();
+  const needle = codeHint || query;
+  for (const hit of searchProductIndex(index, needle, 12)) {
+    searchHitIds.add(hit.id);
+  }
+  if (query && codeHint) {
+    for (const hit of searchProductIndex(index, query, 12)) {
+      searchHitIds.add(hit.id);
+    }
+  }
+
+  const scored: QuoteFromTextSuggestion[] = [];
+  for (const p of catalog) {
+    let score = softSuggestionScore(p, query, codeHint);
+    if (score >= CATALOG_MATCH_MIN_SCORE) continue;
+    if (score < CATALOG_SUGGEST_MIN_SCORE && searchHitIds.has(p.id)) {
+      score = Math.max(score, CATALOG_SUGGEST_SEARCH_FLOOR);
+    }
+    if (score < CATALOG_SUGGEST_MIN_SCORE) continue;
+    scored.push({
+      productId: p.id,
+      code: p.code,
+      name: p.name,
+      score,
+      allowsUnitOrder: p.allowsUnitOrder,
+    });
+  }
+
+  scored.sort((a, b) => b.score - a.score || a.code.localeCompare(b.code));
+  return scored.slice(0, Math.max(0, take));
 }
 
 /**
@@ -285,6 +381,7 @@ export function mapExtractionToQuoteLines(
         orderByUnit: item.orderByUnit,
         note: item.note,
         reason: "Sin coincidencia clara en catálogo",
+        suggestions: suggestProductAlternatives(item, opts.catalog),
       });
       continue;
     }
@@ -326,6 +423,38 @@ export function mapExtractionToQuoteLines(
   }
 
   return { lines, unmatched };
+}
+
+/**
+ * Promote an opt-in suggestion into a matched line shape (still no invent).
+ * Caller supplies unitPrice (list or base) when known.
+ */
+export function matchedLineFromSuggestion(opts: {
+  unmatched: QuoteFromTextUnmatched;
+  suggestion: QuoteFromTextSuggestion;
+  unitPrice: number;
+  defaultQty?: number;
+}): QuoteFromTextMatchedLine {
+  const { unmatched, suggestion, unitPrice } = opts;
+  const defaultQty = opts.defaultQty ?? 1;
+  const qty =
+    unmatched.qty != null && Number.isFinite(unmatched.qty) && unmatched.qty > 0
+      ? unmatched.qty
+      : defaultQty;
+  const orderByUnit =
+    suggestion.allowsUnitOrder && unmatched.orderByUnit === true;
+  return {
+    productId: suggestion.productId,
+    code: suggestion.code,
+    name: suggestion.name,
+    unitPrice,
+    qty,
+    orderByUnit,
+    allowsUnitOrder: suggestion.allowsUnitOrder,
+    confidence: null,
+    note: unmatched.note,
+    matchedFrom: unmatched.productQuery,
+  };
 }
 
 /** Compact catalog lines for the LLM prompt (code + name only). */

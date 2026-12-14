@@ -90,6 +90,16 @@ export const quoteFromTextMatchedLineSchema = z.object({
   matchedFrom: z.string(),
 });
 
+/** Near-miss catalog candidates for unmatched mentions (opt-in pick only). */
+export const quoteFromTextSuggestionSchema = z.object({
+  productId: z.string(),
+  code: z.string(),
+  name: z.string(),
+  /** Deterministic match score (same scale as catalog-match; below auto-match threshold). */
+  score: z.number(),
+  allowsUnitOrder: z.boolean(),
+});
+
 export const quoteFromTextUnmatchedSchema = z.object({
   productQuery: z.string(),
   productCode: z.string().nullable(),
@@ -97,6 +107,8 @@ export const quoteFromTextUnmatchedSchema = z.object({
   orderByUnit: z.boolean().nullable(),
   note: z.string().nullable(),
   reason: z.string(),
+  /** Top near-misses — user must pick; never auto-applied. */
+  suggestions: z.array(quoteFromTextSuggestionSchema).default([]),
 });
 
 export const quoteFromTextCustomerMatchSchema = z.object({
@@ -125,4 +137,7 @@ export type QuoteFromTextMatchedLine = z.infer<
 >;
 export type QuoteFromTextUnmatched = z.infer<
   typeof quoteFromTextUnmatchedSchema
+>;
+export type QuoteFromTextSuggestion = z.infer<
+  typeof quoteFromTextSuggestionSchema
 >;

@@ -23,6 +23,7 @@ import {
   rochiQuoteFromTextStatusAddon,
 } from "@/lib/rochi/system-prompt";
 import { createRochiTools } from "@/lib/rochi/tools";
+import { validateRochiAttachmentParts } from "@/lib/rochi/attachments";
 import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
 
 export const maxDuration = 60;
@@ -79,13 +80,22 @@ export async function POST(req: Request) {
   const lastUser = [...messages].reverse().find((m) => m.role === "user");
   let lastUserText = "";
   if (lastUser) {
-    lastUserText = lastUserTextFromParts(lastUser.parts);
+    const parts = lastUser.parts ?? [];
+    lastUserText = lastUserTextFromParts(parts);
     if (lastUserText.length > ROCHI_MAX_CHARS) {
       return Response.json(
         {
           error: `El mensaje supera el máximo de ${ROCHI_MAX_CHARS} caracteres`,
         },
         { status: 413 },
+      );
+    }
+
+    const attachmentCheck = validateRochiAttachmentParts(parts);
+    if (!attachmentCheck.ok) {
+      return Response.json(
+        { error: attachmentCheck.error },
+        { status: 400 },
       );
     }
   }

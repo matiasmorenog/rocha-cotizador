@@ -137,12 +137,14 @@ export function createRochiTools(opts: {
 
     prepareQuoteDraft: tool({
       description:
-        "Alternativa: interpretar un pedido en chat y proponer borrador con confirmación en el chat. Preferí openQuoteFromText para pedidos pegados (abre el form Pegar mensaje). NO guarda cotizaciones.",
+        "Interpretar un pedido en chat o transcripto de foto y proponer borrador con confirmación. Preferí openQuoteFromText para pedidos pegados (abre Pegar mensaje). NO guarda cotizaciones.",
       inputSchema: z.object({
         text: z
           .string()
           .min(1)
-          .describe("Mensaje del cliente / pedido en texto libre"),
+          .describe(
+            "Mensaje del cliente / pedido en texto libre, o transcripto fiel de una foto adjunta",
+          ),
         customerId: z
           .string()
           .nullable()
