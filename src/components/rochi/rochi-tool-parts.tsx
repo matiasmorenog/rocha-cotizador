@@ -70,11 +70,11 @@ export function RochiQuoteDraftConfirm({
         </p>
       </div>
       {error ? <p className="mt-2 text-red-600">{error}</p> : null}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      <div className="mt-3 flex flex-row flex-nowrap items-center gap-2">
         <Button
           type="button"
           size="sm"
-          className="w-full whitespace-nowrap sm:w-auto"
+          className="shrink-0 whitespace-nowrap"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -88,17 +88,17 @@ export function RochiQuoteDraftConfirm({
             setDone(true);
           }}
         >
-          Precargar formulario
+          Cotizar
         </Button>
         <Button
           type="button"
           size="sm"
           variant="outline"
-          className="w-full whitespace-nowrap sm:w-auto"
+          className="shrink-0 whitespace-nowrap"
           disabled={busy}
           onClick={() => setDenied(true)}
         >
-          Cancelar
+          Descartar
         </Button>
       </div>
     </div>
