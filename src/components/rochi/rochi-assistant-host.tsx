@@ -9,10 +9,15 @@ import { flushPendingRochiHighlight } from "@/lib/rochi/emphasize-target";
 
 type RochiAssistantHostProps = {
   enabled: boolean;
+  /** When false, openQuoteFromText tool returns a clear error. */
+  quoteFromTextEnabled?: boolean;
 };
 
 /** Floating Rochi FAB + chat — admin protected layout only. */
-export function RochiAssistantHost({ enabled }: RochiAssistantHostProps) {
+export function RochiAssistantHost({
+  enabled,
+  quoteFromTextEnabled = false,
+}: RochiAssistantHostProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   useRochiStackClearance(enabled);
@@ -30,7 +35,11 @@ export function RochiAssistantHost({ enabled }: RochiAssistantHostProps) {
 
   return (
     <>
-      <RochiChatPanel open={open} onClose={() => setOpen(false)} />
+      <RochiChatPanel
+        open={open}
+        onClose={() => setOpen(false)}
+        quoteFromTextEnabled={quoteFromTextEnabled}
+      />
       <RochiFab open={open} onToggle={() => setOpen((v) => !v)} />
     </>
   );

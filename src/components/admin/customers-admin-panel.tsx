@@ -183,13 +183,15 @@ export function CustomersAdminPanel({
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar código o nombre…"
-          aria-label="Buscar clientes"
-          className="min-w-0 flex-1"
-        />
+        <div data-rochi-target="customers-search" className="min-w-0 flex-1">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar código o nombre…"
+            aria-label="Buscar clientes"
+            className="w-full"
+          />
+        </div>
         <div className="flex shrink-0 items-center gap-2">
           <TableColumnPicker
             columns={toggleableColumns}
@@ -198,14 +200,16 @@ export function CustomersAdminPanel({
             onShowAll={showAllColumns}
             hiddenCount={hiddenCount}
           />
-          <AdminDraftTrigger
-            onClick={toggleCreating}
-            pending={createDraft.pending}
-            itemCount={createDraft.itemCount}
-            idleLabel="Nuevo cliente"
-            pendingLabel="Continuar cliente"
-            icon={UserPlus}
-          />
+          <span data-rochi-target="customers-create" className="inline-flex">
+            <AdminDraftTrigger
+              onClick={toggleCreating}
+              pending={createDraft.pending}
+              itemCount={createDraft.itemCount}
+              idleLabel="Nuevo cliente"
+              pendingLabel="Continuar cliente"
+              icon={UserPlus}
+            />
+          </span>
         </div>
       </div>
 

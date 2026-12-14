@@ -41,6 +41,15 @@ describe("resolveRochiHighlightTarget", () => {
     assert.equal(resolveRochiHighlightTarget("biometria"), "passkeys");
   });
 
+  it("maps quote and catalog anchors", () => {
+    assert.equal(resolveRochiHighlightTarget("nueva cotizacion"), "new-quote");
+    assert.equal(resolveRochiHighlightTarget("pegar mensaje"), "quote-from-text");
+    assert.equal(resolveRochiHighlightTarget("buscar clientes"), "customers-search");
+    assert.equal(resolveRochiHighlightTarget("nuevo cliente"), "customers-create");
+    assert.equal(resolveRochiHighlightTarget("buscar productos"), "products-search");
+    assert.equal(resolveRochiHighlightTarget("crear producto"), "products-create");
+  });
+
   it("returns null for unknown", () => {
     assert.equal(resolveRochiHighlightTarget(""), null);
     assert.equal(resolveRochiHighlightTarget("banana"), null);
@@ -59,8 +68,10 @@ describe("mapRochiNavigate", () => {
   it("opens modal for nueva cotización", () => {
     const r = mapRochiNavigate("nueva cotizacion");
     assert.ok(!("error" in r));
+    // "nueva cotizacion" resolves as deep target new-quote (same destination).
     assert.equal(r.openNewQuoteModal, true);
     assert.equal(r.href, "/admin/cotizaciones");
+    assert.equal(r.highlightTarget, "new-quote");
   });
 
   it("deep-links password form from section alias", () => {
@@ -76,6 +87,25 @@ describe("mapRochiNavigate", () => {
     assert.ok(!("error" in r));
     assert.equal(r.highlightTarget, "change-password");
     assert.equal(r.href, "/admin/configuracion?tab=cuenta");
+  });
+
+  it("deep-links customers search and products create", () => {
+    const search = mapRochiNavigate("clientes", "customers-search");
+    assert.ok(!("error" in search));
+    assert.equal(search.highlightTarget, "customers-search");
+    assert.equal(search.href, "/admin/clientes");
+
+    const create = mapRochiNavigate("nuevo producto");
+    assert.ok(!("error" in create));
+    assert.equal(create.highlightTarget, "products-create");
+    assert.equal(create.href, "/admin/productos");
+  });
+
+  it("opens quote-from-text modal target", () => {
+    const r = mapRochiNavigate("pegar mensaje");
+    assert.ok(!("error" in r));
+    assert.equal(r.openNewQuoteModal, true);
+    assert.equal(r.highlightTarget, "quote-from-text");
   });
 
   it("errors on unknown section", () => {

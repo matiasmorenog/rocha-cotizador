@@ -26,6 +26,12 @@ export const ROCHI_HIGHLIGHT_TARGETS = [
   "change-password",
   "change-email",
   "passkeys",
+  "new-quote",
+  "quote-from-text",
+  "customers-search",
+  "customers-create",
+  "products-search",
+  "products-create",
 ] as const;
 
 export type RochiHighlightTarget = (typeof ROCHI_HIGHLIGHT_TARGETS)[number];
@@ -42,72 +48,85 @@ export type RochiNavigateResult = {
 
 const SECTION_MAP: Record<
   RochiAdminSection,
-  Omit<RochiNavigateResult, "section" | "highlightTarget">
+  Omit<RochiNavigateResult, "section">
 > = {
   dashboard: {
     href: "/admin",
     label: "Dashboard",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   clientes: {
     href: "/admin/clientes",
     label: "Clientes",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   productos: {
     href: "/admin/productos",
     label: "Productos",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   "listas-precios": {
     href: "/admin/listas-precios",
     label: "Listas de precios",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   cotizaciones: {
     href: "/admin/cotizaciones",
     label: "Cotizaciones",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   "nueva-cotizacion": {
     href: "/admin/cotizaciones",
     label: "Nueva cotización",
     openNewQuoteModal: true,
+    highlightTarget: "new-quote",
   },
   stock: {
     href: "/admin/stock",
     label: "Stock",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   usuarios: {
     href: "/admin/usuarios",
     label: "Usuarios",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   configuracion: {
     href: "/admin/configuracion",
     label: "Configuración",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   plataforma: {
     href: "/admin/plataforma",
     label: "Pagos de plataforma",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   desperdicios: {
     href: "/admin/desperdicios",
     label: "Desperdicios",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   consumibles: {
     href: "/admin/consumibles",
     label: "Consumibles",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
   mermas: {
     href: "/admin/mermas",
     label: "Activos",
     openNewQuoteModal: false,
+    highlightTarget: null,
   },
 };
 
@@ -117,6 +136,7 @@ type DeepTargetDef = {
   href: string;
   highlightTarget: RochiHighlightTarget;
   label: string;
+  openNewQuoteModal?: boolean;
 };
 
 /** Deep links that also emphasize a control on the destination page. */
@@ -138,6 +158,44 @@ const DEEP_TARGETS: Record<RochiHighlightTarget, DeepTargetDef> = {
     href: "/admin/configuracion?tab=cuenta",
     highlightTarget: "passkeys",
     label: "Acceso biométrico",
+  },
+  "new-quote": {
+    section: "nueva-cotizacion",
+    href: "/admin/cotizaciones",
+    highlightTarget: "new-quote",
+    label: "Nueva cotización",
+    openNewQuoteModal: true,
+  },
+  "quote-from-text": {
+    section: "nueva-cotizacion",
+    href: "/admin/cotizaciones",
+    highlightTarget: "quote-from-text",
+    label: "Cotización desde texto",
+    openNewQuoteModal: true,
+  },
+  "customers-search": {
+    section: "clientes",
+    href: "/admin/clientes",
+    highlightTarget: "customers-search",
+    label: "Buscar clientes",
+  },
+  "customers-create": {
+    section: "clientes",
+    href: "/admin/clientes",
+    highlightTarget: "customers-create",
+    label: "Nuevo cliente",
+  },
+  "products-search": {
+    section: "productos",
+    href: "/admin/productos",
+    highlightTarget: "products-search",
+    label: "Buscar productos",
+  },
+  "products-create": {
+    section: "productos",
+    href: "/admin/productos",
+    highlightTarget: "products-create",
+    label: "Nuevo producto",
   },
 };
 
@@ -206,6 +264,30 @@ export function resolveRochiHighlightTarget(
       /^(passkeys?|biometr(ia|ico)|huella|face.?id|acceso.?biometrico)$/,
       "passkeys",
     ],
+    [
+      /^(new.?quote|nueva.?cotizacion|abrir.?cotizacion|boton.?nueva.?cotizacion)$/,
+      "new-quote",
+    ],
+    [
+      /^(quote.?from.?text|pegar.?mensaje|texto.?a.?cotizacion|cotizacion.?desde.?texto|mensaje.?cliente)$/,
+      "quote-from-text",
+    ],
+    [
+      /^(customers?.?search|buscar.?clientes?|buscador.?clientes?)$/,
+      "customers-search",
+    ],
+    [
+      /^(customers?.?create|nuevo.?cliente|alta.?cliente|crear.?cliente)$/,
+      "customers-create",
+    ],
+    [
+      /^(products?.?search|buscar.?productos?|buscador.?productos?)$/,
+      "products-search",
+    ],
+    [
+      /^(products?.?create|nuevo.?producto|alta.?producto|crear.?producto)$/,
+      "products-create",
+    ],
   ];
 
   for (const [re, target] of aliases) {
@@ -238,7 +320,7 @@ export function mapRochiNavigate(
       section: deep.section,
       href: deep.href,
       label: deep.label,
-      openNewQuoteModal: false,
+      openNewQuoteModal: deep.openNewQuoteModal ?? false,
       highlightTarget: deep.highlightTarget,
     };
   }
@@ -257,5 +339,5 @@ export function mapRochiNavigate(
   }
 
   const mapped = SECTION_MAP[section];
-  return { section, ...mapped, highlightTarget: null };
+  return { section, ...mapped };
 }

@@ -14,6 +14,7 @@ import {
   asQuoteDraftProposal,
   RochiQuoteDraftConfirm,
   useRochiNavigateAction,
+  useRochiOpenQuoteFromText,
 } from "@/components/rochi/rochi-tool-parts";
 import { ROCHI_MAX_CHARS } from "@/lib/rochi/constants";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
@@ -22,12 +23,18 @@ import { cn } from "@/lib/utils";
 type RochiChatPanelProps = {
   open: boolean;
   onClose: () => void;
+  quoteFromTextEnabled?: boolean;
 };
 
-export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
+export function RochiChatPanel({
+  open,
+  onClose,
+  quoteFromTextEnabled = false,
+}: RochiChatPanelProps) {
   const [input, setInput] = useState("");
   const scrollerRef = useRef<HTMLDivElement>(null);
   const navigate = useRochiNavigateAction();
+  const openQuoteFromText = useRochiOpenQuoteFromText();
 
   const transport = useMemo(
     () =>
@@ -54,6 +61,21 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
           const result = navigate(section, target);
           addToolOutput({
             tool: "navigateAdmin",
+            toolCallId: toolCall.toolCallId,
+            output: result,
+          });
+          return;
+        }
+        if (toolCall.toolName === "openQuoteFromText") {
+          const inputObj =
+            typeof toolCall.input === "object" && toolCall.input
+              ? (toolCall.input as { text?: string })
+              : {};
+          const result = openQuoteFromText(String(inputObj.text ?? ""), {
+            enabled: quoteFromTextEnabled,
+          });
+          addToolOutput({
+            tool: "openQuoteFromText",
             toolCallId: toolCall.toolCallId,
             output: result,
           });

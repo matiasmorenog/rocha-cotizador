@@ -98,7 +98,10 @@ export function AdminNewQuoteModal({
         icon: ClipboardPlus,
       }}
     >
-      <div className="flex max-h-[min(90vh,56rem)] flex-col">
+      <div
+        data-rochi-target="new-quote"
+        className="flex max-h-[min(90vh,56rem)] flex-col"
+      >
         <AdminDraftModalHeader
           titleId={TITLE_ID}
           title="Nueva cotización"

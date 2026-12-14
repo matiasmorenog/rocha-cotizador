@@ -46,21 +46,33 @@ export function createRochiTools(opts: {
   return {
     navigateAdmin: tool({
       description:
-        "Navegar a una sección del admin y, opcionalmente, resaltar un control (pulse/shake). Ej: section=configuracion + target=change-password, o section='cambiar contraseña'. El cliente ejecuta la navegación.",
+        "Navegar a una sección del admin y, opcionalmente, resaltar un control (pulse/shake). Ej: section=configuracion + target=change-password; target=new-quote|customers-search|customers-create|products-search|products-create|quote-from-text. El cliente ejecuta la navegación.",
       inputSchema: z.object({
         section: z
           .string()
           .describe(
-            `Sección, alias, o deep-target (ej. "cambiar contraseña"). Claves: ${ROCHI_ADMIN_SECTIONS.join(", ")}. Deep: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
+            `Sección, alias, o deep-target (ej. "cambiar contraseña", "nuevo cliente"). Claves: ${ROCHI_ADMIN_SECTIONS.join(", ")}. Deep: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
           ),
         target: z
           .string()
           .optional()
           .describe(
-            `Control a enfatizar tras navegar. Claves: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")} (aliases: contraseña, email, biometría)`,
+            `Control a enfatizar tras navegar. Claves: ${ROCHI_HIGHLIGHT_TARGETS.join(", ")}`,
           ),
       }),
       // No execute — client handles via onToolCall.
+    }),
+
+    openQuoteFromText: tool({
+      description:
+        "Cuando el usuario pega un pedido en texto (WhatsApp/email/lista), abrí Nueva cotización y pasá el texto al panel Pegar mensaje (mismo flujo QUOTE_FROM_TEXT / API from-text). NO interpretes vos el pedido acá — la UI reusa el form existente. Preferí esta tool sobre prepareQuoteDraft para pedidos pegados.",
+      inputSchema: z.object({
+        text: z
+          .string()
+          .min(1)
+          .describe("Texto completo del pedido / mensaje del cliente"),
+      }),
+      // No execute — client opens modal + injects text.
     }),
 
     searchCustomers: tool({
@@ -125,7 +137,7 @@ export function createRochiTools(opts: {
 
     prepareQuoteDraft: tool({
       description:
-        "Interpretar un pedido en lenguaje natural y proponer un borrador de cotización (ítems + cliente si se puede). NO guarda. El usuario debe confirmar en la UI antes de precargar el formulario. Si no hay cliente, la UI pedirá elegir/crear uno.",
+        "Alternativa: interpretar un pedido en chat y proponer borrador con confirmación en el chat. Preferí openQuoteFromText para pedidos pegados (abre el form Pegar mensaje). NO guarda cotizaciones.",
       inputSchema: z.object({
         text: z
           .string()

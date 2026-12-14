@@ -124,6 +124,48 @@ export function useRochiNavigateAction() {
   };
 }
 
+/** Open Nueva cotización + inject text into Pegar mensaje (existing from-text panel). */
+export function useRochiOpenQuoteFromText() {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+  const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
+
+  return (text: string, opts?: { enabled?: boolean }) => {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return { ok: false as const, error: "Falta el texto del pedido" };
+    }
+    if (opts?.enabled === false) {
+      return {
+        ok: false as const,
+        error: "Cotización desde texto no está habilitada",
+      };
+    }
+
+    const token =
+      useModalDraftStore.getState().adminNewQuote.quoteFromTextPrefillToken + 1;
+    patchAdminNewQuote({
+      open: true,
+      sessionActive: true,
+      quoteFromTextPrefill: trimmed,
+      quoteFromTextPrefillToken: token,
+    });
+
+    const href = "/admin/cotizaciones";
+    if (!window.location.pathname.startsWith("/admin/cotizaciones")) {
+      startLoading(href);
+      router.push(href);
+    }
+    scheduleRochiHighlight("quote-from-text");
+    return {
+      ok: true as const,
+      href,
+      highlightTarget: "quote-from-text" as const,
+      openNewQuoteModal: true as const,
+    };
+  };
+}
+
 export function asQuoteDraftProposal(
   output: unknown,
 ): RochiQuoteDraftProposal | null {
