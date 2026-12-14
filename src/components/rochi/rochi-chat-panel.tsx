@@ -68,6 +68,36 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
     el.scrollTop = el.scrollHeight;
   }, [messages, open, status]);
 
+  // Close on outside click (not FAB) and Escape — same as X button (stop stream).
+  useEffect(() => {
+    if (!open) return;
+
+    const close = () => {
+      stop();
+      onClose();
+    };
+
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".rochi-chat-panel")) return;
+      if (target.closest(".rochi-fab")) return;
+      close();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+    };
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose, stop]);
+
   const avatarState: RochiAvatarState =
     status === "submitted"
       ? "thinking"
