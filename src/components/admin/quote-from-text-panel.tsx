@@ -47,7 +47,9 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   const awaitingCustomer = pendingAiCount > 0 && !customer;
   const lastPrefillTokenRef = useRef(0);
   const textRef = useRef(text);
-  textRef.current = text;
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
 
   async function interpret(rawText?: string) {
     const trimmed = (rawText ?? textRef.current).trim();
@@ -256,9 +258,12 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
     if (!incoming) return;
 
     lastPrefillTokenRef.current = quoteFromTextPrefillToken;
-    setText(incoming);
     patchAdminNewQuote({ quoteFromTextPrefill: null });
-    void interpret(incoming);
+    // Defer setState out of the effect body (lint: set-state-in-effect).
+    queueMicrotask(() => {
+      setText(incoming);
+      void interpret(incoming);
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- token-driven handoff only
   }, [enabled, quoteFromTextPrefillToken, quoteFromTextPrefill]);
 

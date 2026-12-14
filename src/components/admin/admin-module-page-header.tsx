@@ -28,7 +28,8 @@ export function AdminModulePageHeader({
 
   // Skip first paint — only opacity-fade on subsequent section changes.
   useEffect(() => {
-    setAnimate(true);
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   return (
