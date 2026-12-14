@@ -2326,8 +2326,9 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-fab {
   position: fixed;
   right: 1rem;
-  bottom: 1rem;
-  z-index: 60;
+  /* Lift above admin toast/chip stack (`--rochi-stack-clearance`). */
+  bottom: calc(1rem + var(--rochi-stack-clearance, 0px));
+  z-index: 90;
   /* Hit target larger than avatar; no cream/charcoal disk */
   height: 5rem; /* 80px */
   width: 5rem;
@@ -2345,7 +2346,10 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   display: grid;
   place-items: center;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  /* 280ms matches AdminBottomStackSlot collapse */
+  transition:
+    transform 0.15s ease,
+    bottom 0.28s ease-in-out;
 }
 .rochi-fab:hover {
   transform: translateY(-2px) scale(1.03);
@@ -2359,8 +2363,8 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-chat-panel {
   position: fixed;
   right: 1rem;
-  bottom: 6.5rem;
-  z-index: 60;
+  bottom: calc(6.5rem + var(--rochi-stack-clearance, 0px));
+  z-index: 90;
   width: min(22.5rem, calc(100vw - 1.5rem));
   height: min(32rem, calc(100vh - 7rem));
   display: flex;
@@ -2371,6 +2375,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
   overflow: hidden;
   animation: rochi-panel-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: bottom 0.28s ease-in-out;
 }
 
 html.admin-sober-dark .rochi-fab,

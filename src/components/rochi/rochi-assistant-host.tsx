@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { RochiChatPanel } from "@/components/rochi/rochi-chat-panel";
 import { RochiFab } from "@/components/rochi/rochi-fab";
+import { useRochiStackClearance } from "@/components/rochi/use-rochi-stack-clearance";
 
 type RochiAssistantHostProps = {
   enabled: boolean;
@@ -11,6 +12,7 @@ type RochiAssistantHostProps = {
 /** Floating Rochi FAB + chat — admin protected layout only. */
 export function RochiAssistantHost({ enabled }: RochiAssistantHostProps) {
   const [open, setOpen] = useState(false);
+  useRochiStackClearance(enabled);
 
   if (!enabled) return null;
 
