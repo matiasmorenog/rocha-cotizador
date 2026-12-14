@@ -79,7 +79,6 @@ export async function applyRochiQuoteDraftProposal(
     patchAdminNewQuote({
       customer,
       pendingAiLines: [],
-      aiCustomerGateOpen: false,
       pendingCustomerNameHint: null,
       suggestedProductIds: priced.map((l) => l.productId),
     });
@@ -96,11 +95,14 @@ export async function applyRochiQuoteDraftProposal(
   }
 
   if (aiLines.length > 0) {
+    const draftState = useModalDraftStore.getState().adminNewQuote;
+    // Same #174 pattern: emphasize CustomerPicker — no second gate modal.
     patchAdminNewQuote({
       customer: null,
       pendingAiLines: aiLines,
-      aiCustomerGateOpen: true,
       pendingCustomerNameHint: draft.suggestedCustomerName,
+      focusSearchToken: draftState.focusSearchToken + 1,
+      customerAttentionToken: draftState.customerAttentionToken + 1,
     });
     return { ok: true };
   }
