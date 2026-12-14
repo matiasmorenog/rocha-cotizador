@@ -104,7 +104,7 @@ export function RemitoAdminItemRows({
     present: showPanel,
     exiting: panelExiting,
     animKey: panelAnimKey,
-  } = useExitPresence(wantPanel, QUOTE_PICKER_FLOAT_MS, { sound: "panel" });
+  } = useExitPresence(wantPanel, QUOTE_PICKER_FLOAT_MS);
   const chromeInteractive = editMode && !editExiting && !panelExiting;
 
   const rowClass = cn(

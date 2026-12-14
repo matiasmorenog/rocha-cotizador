@@ -120,7 +120,7 @@ export function ExcelSyncPanel({
     present: bodyPresent,
     exiting: bodyExiting,
     animKey: bodyAnimKey,
-  } = useExitPresence(open, PANEL_EXIT_MS, { sound: "panel" });
+  } = useExitPresence(open, PANEL_EXIT_MS);
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [validation, setValidation] = useState<ValidationState>({
