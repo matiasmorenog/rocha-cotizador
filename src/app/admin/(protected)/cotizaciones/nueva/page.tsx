@@ -2,14 +2,12 @@ import { Suspense } from "react";
 import { AdminModulePageHeader } from "@/components/admin/admin-module-page-header";
 import { AdminNewQuoteForm } from "@/components/admin/admin-new-quote-form";
 import { CotizacionesTransitionLink } from "@/components/admin/cotizaciones-route-transition";
-import { getOrderCutoffHourAr } from "@/lib/business-settings";
 import { adminModuleChromeForPath } from "@/lib/admin-module-chrome";
 import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
 import { requireStaffPermission } from "@/lib/session";
 
 export default async function AdminNuevaCotizacionPage() {
   await requireStaffPermission("quotes");
-  const orderCutoffHourAr = await getOrderCutoffHourAr();
   const quoteFromTextEnabled = isQuoteFromTextEnabled();
   const chrome = adminModuleChromeForPath("/admin/cotizaciones/nueva")!;
 
@@ -28,10 +26,7 @@ export default async function AdminNuevaCotizacionPage() {
         }
       />
       <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
-        <AdminNewQuoteForm
-          orderCutoffHourAr={orderCutoffHourAr}
-          quoteFromTextEnabled={quoteFromTextEnabled}
-        />
+        <AdminNewQuoteForm quoteFromTextEnabled={quoteFromTextEnabled} />
       </Suspense>
     </div>
   );

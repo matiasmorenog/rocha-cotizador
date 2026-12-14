@@ -11,9 +11,6 @@ export const ARGENTINA_TZ = "America/Argentina/Buenos_Aires";
 /** Live end-of-range sentinel for datetime filters (display: "Ahora"). */
 export const DATETIME_FILTER_NOW = "now";
 
-/** Order / export batch closing hour (Argentina wall time). */
-export const ORDER_CUTOFF_HOUR_AR = 16;
-
 /**
  * @deprecated Prefer calendar presets (`thisWeekFilterDateRange`). Kept for
  * callers that still want a rolling inclusive day window.
@@ -226,57 +223,6 @@ export function defaultQuotesExportRange(now = new Date()): {
   const from = parseArgentinaDateOnlyStart(fromYmd)!;
   const to = parseArgentinaDateOnlyEndExclusive(toYmd)!;
   return { from, to, fromLocal: fromYmd, toLocal: toYmd };
-}
-
-/**
- * Split quotes relative to the closing cutoff on the calendar day of `toLocal`.
- * If `to` is before that day's 16:00, all rows stay in `main` (no late group).
- */
-export function splitQuotesByDayCutoff<T extends { createdAt: string | Date }>(
-  quotes: T[],
-  toLocal: string,
-  cutoffHour = ORDER_CUTOFF_HOUR_AR,
-): { main: T[]; afterCutoff: T[]; cutoffLocal: string | null } {
-  const trimmed = toLocal.trim();
-  const dateOnly = isDateOnlyYmd(trimmed);
-  const [datePart, timePart = dateOnly ? "23:59" : "00:00"] = dateOnly
-    ? [trimmed, "23:59"]
-    : trimmed.split("T");
-  if (!datePart) {
-    return { main: quotes, afterCutoff: [], cutoffLocal: null };
-  }
-
-  const [hhRaw, mmRaw] = timePart.split(":");
-  const hour = Number(hhRaw);
-  const minute = Number(mmRaw ?? "0");
-  const cutoffLocal = `${datePart}T${String(cutoffHour).padStart(2, "0")}:00`;
-
-  if (!Number.isFinite(hour) || hour < cutoffHour) {
-    return { main: quotes, afterCutoff: [], cutoffLocal: null };
-  }
-  if (
-    !dateOnly &&
-    hour === cutoffHour &&
-    (!Number.isFinite(minute) || minute === 0)
-  ) {
-    return { main: quotes, afterCutoff: [], cutoffLocal: null };
-  }
-
-  const cutoff = parseArgentinaDateTime(cutoffLocal);
-  if (!cutoff) {
-    return { main: quotes, afterCutoff: [], cutoffLocal: null };
-  }
-
-  const cutoffMs = cutoff.getTime();
-  const main: T[] = [];
-  const afterCutoff: T[] = [];
-  for (const q of quotes) {
-    const created =
-      q.createdAt instanceof Date ? q.createdAt : new Date(q.createdAt);
-    if (created.getTime() >= cutoffMs) afterCutoff.push(q);
-    else main.push(q);
-  }
-  return { main, afterCutoff, cutoffLocal };
 }
 
 function resolveFilterBound(
