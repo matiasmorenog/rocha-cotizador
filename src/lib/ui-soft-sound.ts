@@ -1,8 +1,22 @@
 /**
  * Soft UI transition sounds (Web Audio — no assets / deps).
- * Quiet whooshes + ticks for forms, panels, and micro overlays.
+ *
+ * ## Trigger map (exact)
+ *
+ * Three kinds, each with open + close:
+ *
+ * | Kind    | Character                         | Fires when… |
+ * |---------|-----------------------------------|-------------|
+ * | `form`  | Longer airy whoosh (noise sweep)  | Draft modals open/close; inline create/edit forms (usuarios, clientes, pagos); remito edit chrome |
+ * | `panel` | Softer/shorter whoosh             | Mobile drawers; Excel sync panel; remito weigh panel; quote unit panels; config/cotizaciones route tab exit→enter |
+ * | `micro` | Soft tick (“plin” / click)        | Selects, date pickers, column/KPI pickers, product/customer float lists, draft chip, Switch toggles, import feedback |
+ *
+ * Wired via `useExitPresence(..., { sound })` on closed→open / open→exiting
+ * (skips first mount). Config + cotizaciones also call `playUiSoftSound("panel", …)`
+ * on navigate. Mute: header speaker beside dark mode → `localStorage`
+ * `rocha-ui-soft-sound=off`. Silent if reduced-motion or AudioContext locked.
+ *
  * Best-effort: browsers may block until a user gesture unlocks AudioContext.
- * Mute preference: localStorage `rocha-ui-soft-sound` = `off` | unset/on.
  */
 
 export type UiSoftSoundKind = "form" | "panel" | "micro";
@@ -44,15 +58,18 @@ export function toggleUiSoftSoundEnabled(): boolean {
   return next;
 }
 
-/** Soft UI must stay well under the admin notification chime (~0.65). */
+/**
+ * Peaks still under admin notification chime (~0.65), but clearly audible
+ * at typical Mac volume (previous ~0.03–0.045 read as “silent”).
+ */
 const PEAK = {
-  form: 0.045,
-  panel: 0.038,
-  micro: 0.028,
+  form: 0.2,
+  panel: 0.16,
+  micro: 0.1,
 } as const;
 
 /** Avoid click-spam when several overlays flip in the same gesture. */
-const MIN_GAP_MS = 45;
+const MIN_GAP_MS = 55;
 
 function prefersReducedMotion(): boolean {
   return (
@@ -99,35 +116,36 @@ export function bindUiSoftSoundUnlock(): () => void {
   };
 }
 
-function tone(
+/** Micro tick only — short triangle; not used on form/panel (that was the “plin”). */
+function microTick(
   ctx: AudioContext,
   {
     freq,
     at,
-    dur,
     peak,
-    type = "sine",
   }: {
     freq: number;
     at: number;
-    dur: number;
     peak: number;
-    type?: OscillatorType;
   },
 ): void {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
-  osc.type = type;
+  osc.type = "triangle";
   osc.frequency.setValueAtTime(freq, at);
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(peak, at + Math.min(0.012, dur * 0.2));
-  gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  gain.gain.exponentialRampToValueAtTime(peak, at + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.055);
   osc.connect(gain);
   gain.connect(ctx.destination);
   osc.start(at);
-  osc.stop(at + dur + 0.02);
+  osc.stop(at + 0.07);
 }
 
+/**
+ * Airy whoosh: filtered noise + long fade. No tonal plink bed.
+ * Open = rising sweep; close = falling.
+ */
 function softNoiseWhoosh(
   ctx: AudioContext,
   {
@@ -146,30 +164,46 @@ function softNoiseWhoosh(
   const length = Math.max(1, Math.floor(sampleRate * dur));
   const buffer = ctx.createBuffer(1, length, sampleRate);
   const data = buffer.getChannelData(0);
+  // Slight pink-ish tilt + smooth window so the body isn't a click.
+  let last = 0;
   for (let i = 0; i < length; i++) {
-    data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.02 * white) / 1.02;
+    const env = Math.sin((Math.PI * i) / Math.max(1, length - 1));
+    data[i] = last * 4.5 * env;
   }
 
   const src = ctx.createBufferSource();
   src.buffer = buffer;
-  const filter = ctx.createBiquadFilter();
-  filter.type = "bandpass";
-  filter.Q.value = 0.9;
-  const f0 = open ? 420 : 520;
-  const f1 = open ? 880 : 280;
-  filter.frequency.setValueAtTime(f0, at);
-  filter.frequency.exponentialRampToValueAtTime(Math.max(80, f1), at + dur);
+
+  const band = ctx.createBiquadFilter();
+  band.type = "bandpass";
+  band.Q.value = 0.55;
+  const f0 = open ? 280 : 720;
+  const f1 = open ? 1400 : 180;
+  band.frequency.setValueAtTime(f0, at);
+  band.frequency.exponentialRampToValueAtTime(Math.max(90, f1), at + dur);
+
+  const low = ctx.createBiquadFilter();
+  low.type = "lowpass";
+  low.Q.value = 0.7;
+  low.frequency.setValueAtTime(open ? 1600 : 2200, at);
+  low.frequency.exponentialRampToValueAtTime(open ? 3200 : 900, at + dur);
 
   const gain = ctx.createGain();
+  const attack = dur * 0.28;
+  const releaseStart = dur * 0.42;
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(peak, at + dur * 0.18);
+  gain.gain.exponentialRampToValueAtTime(peak, at + attack);
+  gain.gain.setValueAtTime(peak, at + releaseStart);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + dur);
 
-  src.connect(filter);
-  filter.connect(gain);
+  src.connect(band);
+  band.connect(low);
+  low.connect(gain);
   gain.connect(ctx.destination);
   src.start(at);
-  src.stop(at + dur + 0.02);
+  src.stop(at + dur + 0.03);
 }
 
 /**
@@ -199,29 +233,20 @@ export function playUiSoftSound(
     const open = direction === "open";
 
     if (kind === "micro") {
-      // Soft tick — short high sine, slightly lower on close.
-      tone(ctx, {
-        freq: open ? 920 : 720,
+      microTick(ctx, {
+        freq: open ? 880 : 640,
         at: t0,
-        dur: 0.045,
         peak,
-        type: "triangle",
       });
       return;
     }
 
-    // Form / panel: quiet bandpass whoosh + faint tonal bed.
+    // Form / panel: noise whoosh only (no sine bed → was reading as “plin”).
     softNoiseWhoosh(ctx, {
       at: t0,
-      dur: kind === "form" ? 0.16 : 0.14,
-      peak: peak * 0.85,
+      dur: kind === "form" ? 0.34 : 0.28,
+      peak,
       open,
-    });
-    tone(ctx, {
-      freq: open ? (kind === "form" ? 520 : 460) : kind === "form" ? 360 : 320,
-      at: t0 + 0.01,
-      dur: kind === "form" ? 0.12 : 0.1,
-      peak: peak * 0.55,
     });
   } catch {
     // ignore autoplay / unsupported
