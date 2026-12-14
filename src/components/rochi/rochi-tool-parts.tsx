@@ -38,30 +38,43 @@ export function RochiQuoteDraftConfirm({
   }
 
   return (
-    <div className="mt-2 rounded-md border border-dashed border-[#b74723]/40 bg-neutral-50/80 p-3 text-xs dark:bg-neutral-900/40">
-      <p className="mb-1 font-medium text-neutral-800 dark:text-neutral-100">
+    <div className="rochi-quote-draft-card mt-2.5 rounded-lg border border-[color-mix(in_srgb,var(--brand-latte)_40%,transparent)] bg-[color-mix(in_srgb,var(--brand-latte)_14%,#fffaf6)] px-3.5 py-3 text-xs dark:border-[color-mix(in_srgb,var(--brand-latte)_28%,#374955)] dark:bg-[color-mix(in_srgb,var(--brand-latte)_12%,#2a3942)]">
+      <p className="text-[13px] font-semibold leading-snug text-neutral-900 dark:text-neutral-50">
         Borrador de cotización
       </p>
-      {draft.customer ? (
-        <p className="text-neutral-600 dark:text-neutral-300">
-          Cliente: {draft.customer.code} · {draft.customer.name}
+      <div className="mt-2 space-y-1 leading-relaxed text-neutral-600 dark:text-neutral-300">
+        {draft.customer ? (
+          <p>
+            <span className="text-neutral-500 dark:text-neutral-400">
+              Cliente
+            </span>
+            <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
+              ·
+            </span>
+            {draft.customer.code} {draft.customer.name}
+          </p>
+        ) : (
+          <p className="text-amber-800 dark:text-amber-200">
+            Sin cliente claro — vas a tener que elegir o crear uno.
+          </p>
+        )}
+        <p>
+          <span className="text-neutral-500 dark:text-neutral-400">Ítems</span>
+          <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
+            ·
+          </span>
+          {draft.lines.length}
+          {draft.unmatched.length > 0
+            ? ` · sin match: ${draft.unmatched.length}`
+            : ""}
         </p>
-      ) : (
-        <p className="text-amber-700 dark:text-amber-300">
-          Sin cliente claro — vas a tener que elegir o crear uno.
-        </p>
-      )}
-      <p className="text-neutral-600 dark:text-neutral-300">
-        Ítems: {draft.lines.length}
-        {draft.unmatched.length > 0
-          ? ` · sin match: ${draft.unmatched.length}`
-          : ""}
-      </p>
-      {error ? <p className="mt-1 text-red-600">{error}</p> : null}
-      <div className="mt-2 flex gap-2">
+      </div>
+      {error ? <p className="mt-2 text-red-600">{error}</p> : null}
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <Button
           type="button"
           size="sm"
+          className="w-full whitespace-nowrap sm:w-auto"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -81,6 +94,7 @@ export function RochiQuoteDraftConfirm({
           type="button"
           size="sm"
           variant="outline"
+          className="w-full whitespace-nowrap sm:w-auto"
           disabled={busy}
           onClick={() => setDenied(true)}
         >
