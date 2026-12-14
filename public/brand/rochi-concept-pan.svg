@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="420" height="300" viewBox="0 0 210 150" role="img" aria-label="Rochi concepto pan flauta">
+  <!-- Pan flauta / baguette loaf — long bread, slash marks, different face -->
+  <g stroke="#3c240c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 88
+             C20 60 36 34 70 28
+             C100 22 140 24 170 34
+             C192 42 200 62 196 86
+             C192 112 172 128 140 132
+             C108 136 70 132 46 118
+             C30 108 26 98 24 88 Z" fill="#c87020"/>
+    <!-- crust highlight ridge -->
+    <path d="M48 48 C78 36 120 36 158 46 C176 52 188 64 190 78"
+          fill="none" stroke="#f8b860" stroke-width="3.4"/>
+    <!-- baker slashes -->
+    <path d="M70 52 C78 62 82 74 80 86" fill="none" stroke="#3c240c" stroke-width="2.2"/>
+    <path d="M98 46 C108 56 112 70 110 84" fill="none" stroke="#3c240c" stroke-width="2.2"/>
+    <path d="M128 48 C136 58 140 72 138 86" fill="none" stroke="#3c240c" stroke-width="2.2"/>
+  </g>
+  <!-- face patch mid-loaf -->
+  <ellipse cx="108" cy="86" rx="42" ry="28" fill="#f8b860"/>
+  <!-- horizontal oval eyes (sleepy bakery vibe — different from vertical) -->
+  <ellipse cx="94" cy="82" rx="6.5" ry="3.8" fill="#2a1c12"/>
+  <ellipse cx="122" cy="82" rx="6.5" ry="3.8" fill="#2a1c12"/>
+  <!-- wider grin -->
+  <path d="M92 98c5 5 22 5 32 0" fill="none" stroke="#2a1c12" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
