@@ -151,6 +151,9 @@ export function RochiChatPanel({
     };
   }, [open, onClose, stop]);
 
+  // "error" must stay sendable: useChat clears the error on the next send.
+  const canSend = status === "ready" || status === "error";
+
   const avatarState: RochiAvatarState =
     status === "submitted"
       ? "thinking"
@@ -167,7 +170,7 @@ export function RochiChatPanel({
     e.preventDefault();
     const trimmed = input.trim();
     const hasFiles = Boolean(pendingFiles && pendingFiles.length > 0);
-    if ((!trimmed && !hasFiles) || status !== "ready") return;
+    if ((!trimmed && !hasFiles) || !canSend) return;
     if (trimmed.length > ROCHI_MAX_CHARS) return;
 
     setAttachError(null);
@@ -381,7 +384,7 @@ export function RochiChatPanel({
         ) : null}
         {error ? (
           <p className="text-xs text-red-600">
-            Algo falló. Probá de nuevo en un momento.
+            {rochiErrorMessage(error)}
           </p>
         ) : null}
       </div>
@@ -430,7 +433,7 @@ export function RochiChatPanel({
             variant="outline"
             size="icon-sm"
             aria-label="Adjuntar foto del pedido"
-            disabled={status !== "ready"}
+            disabled={!canSend}
             onClick={() => fileInputRef.current?.click()}
           >
             <Paperclip className="h-4 w-4" />
@@ -438,7 +441,7 @@ export function RochiChatPanel({
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={status !== "ready"}
+            disabled={!canSend}
             placeholder="Mensaje o foto del pedido…"
             className={cn(
               "rochi-chat-input h-9 min-w-0 flex-1 rounded-md border px-2.5 text-sm",
@@ -450,7 +453,7 @@ export function RochiChatPanel({
             type="submit"
             size="sm"
             disabled={
-              status !== "ready" ||
+              !canSend ||
               (!input.trim() && pendingNames.length === 0)
             }
           >
@@ -460,4 +463,17 @@ export function RochiChatPanel({
       </form>
     </div>
   );
+}
+
+/** Surface the API's `{ error }` body (e.g. rate limit) instead of a generic line. */
+function rochiErrorMessage(error: Error): string {
+  try {
+    const parsed = JSON.parse(error.message) as { error?: unknown };
+    if (typeof parsed.error === "string" && parsed.error.trim()) {
+      return parsed.error;
+    }
+  } catch {
+    // Not a JSON body — fall through to the generic copy.
+  }
+  return "Algo falló. Probá de nuevo en un momento.";
 }
