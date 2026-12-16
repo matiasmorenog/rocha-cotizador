@@ -23,6 +23,7 @@ import {
   useQuoteDraftStore,
 } from "@/stores/quote-draft-store";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
+import { useCustomerQuotePreloadStore } from "@/stores/customer-quote-preload-store";
 import {
   ProductPicker,
   type CatalogSearchProduct,
@@ -106,15 +107,18 @@ export function QuoteBuilder({
   const [minDeliveryDate] = useState(() => earliestDeliveryDateYmd());
   // Admin AI preload: parent remounts QuoteBuilder when preloadToken bumps.
   const [notes, setNotes] = useState(() => {
-    if (!customerId) return "";
+    if (!customerId) {
+      return useCustomerQuotePreloadStore.getState().notes ?? "";
+    }
     return useModalDraftStore.getState().adminNewQuote.preloadNotes ?? "";
   });
   const [deliveryDate, setDeliveryDate] = useState(() => {
     const min = earliestDeliveryDateYmd();
-    if (!customerId) return min;
     const raw =
-      useModalDraftStore.getState().adminNewQuote.preloadDeliveryDate?.trim() ??
-      "";
+      (customerId
+        ? useModalDraftStore.getState().adminNewQuote.preloadDeliveryDate
+        : useCustomerQuotePreloadStore.getState().deliveryDate
+      )?.trim() ?? "";
     const ymd = raw.slice(0, 10);
     if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
       return ymd < min ? min : ymd;

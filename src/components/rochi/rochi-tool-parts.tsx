@@ -9,12 +9,19 @@ import type {
   QuoteFromTextSuggestion,
   QuoteFromTextUnmatched,
 } from "@/lib/quote-from-text/schema";
-import { applyRochiQuoteDraftProposal } from "@/lib/rochi/apply-quote-client";
+import {
+  applyRochiCustomerQuoteDraft,
+  applyRochiQuoteDraftProposal,
+} from "@/lib/rochi/apply-quote-client";
+import { mapRochiCustomerNavigate } from "@/lib/rochi/customer-navigate";
 import { scheduleRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { mapRochiNavigate } from "@/lib/rochi/navigate";
 import type { RochiQuoteDraftProposal } from "@/lib/rochi/prepare-quote-draft";
 import { useRouteLoading } from "@/lib/route-loading-context";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
+import type { CustomerModuleSession } from "@/types/auth";
+
+export type RochiVariant = "admin" | "customer";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
@@ -22,9 +29,14 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 export function RochiQuoteDraftConfirm({
   draft,
+  variant = "admin",
 }: {
   draft: RochiQuoteDraftProposal;
+  variant?: RochiVariant;
 }) {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+  const isCustomer = variant === "customer";
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -76,7 +88,9 @@ export function RochiQuoteDraftConfirm({
   if (done) {
     return (
       <p className="mt-2 text-xs text-[var(--brand-primary)]">
-        Formulario de nueva cotización precargado — revisá y guardá vos.
+        {isCustomer
+          ? "Te lo cargué en Cotizar — revisalo y envialo vos."
+          : "Formulario de nueva cotización precargado — revisá y guardá vos."}
       </p>
     );
   }
@@ -87,7 +101,7 @@ export function RochiQuoteDraftConfirm({
         Borrador de cotización
       </p>
       <div className="mt-2 space-y-1 leading-relaxed text-neutral-600 dark:text-neutral-300">
-        {workingDraft.customer ? (
+        {isCustomer ? null : workingDraft.customer ? (
           <p>
             <span className="text-neutral-500 dark:text-neutral-400">
               Cliente
@@ -151,8 +165,15 @@ export function RochiQuoteDraftConfirm({
           onClick={async () => {
             setBusy(true);
             setError(null);
-            const res = await applyRochiQuoteDraftProposal(workingDraft);
+            const res = isCustomer
+              ? await applyRochiCustomerQuoteDraft(workingDraft)
+              : await applyRochiQuoteDraftProposal(workingDraft);
             setBusy(false);
+            const loaded = res.ok || ("loaded" in res && res.loaded === true);
+            if (isCustomer && loaded && window.location.pathname !== "/cotizar") {
+              startLoading("/cotizar");
+              router.push("/cotizar");
+            }
             if (!res.ok) {
               setError(res.error);
               return;
@@ -206,6 +227,27 @@ export function useRochiNavigateAction() {
       router.push(mapped.href);
     }
     scheduleRochiHighlight(mapped.highlightTarget);
+    return { ok: true as const, ...mapped };
+  };
+}
+
+/** Customer side: only customer routes, stock gated by the account's modules. */
+export function useRochiCustomerNavigateAction(
+  modules: readonly CustomerModuleSession[],
+) {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+
+  return (section: string) => {
+    const mapped = mapRochiCustomerNavigate(section, modules);
+    if ("error" in mapped) {
+      return { ok: false as const, error: mapped.error };
+    }
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== mapped.href) {
+      startLoading(mapped.href);
+      router.push(mapped.href);
+    }
     return { ok: true as const, ...mapped };
   };
 }

@@ -27,6 +27,11 @@ export function isRochiEnabled(): boolean {
   return envFlagOn(process.env.ROCHI_ENABLED);
 }
 
+/** Customer-side Rochi — separate switch so it can ship after the admin one. */
+export function isRochiCustomerEnabled(): boolean {
+  return isRochiEnabled() && envFlagOn(process.env.ROCHI_CUSTOMER_ENABLED);
+}
+
 export function rochiModelId(): string {
   const raw = process.env.ROCHI_MODEL?.trim();
   return raw || ROCHI_MODEL_DEFAULT;
