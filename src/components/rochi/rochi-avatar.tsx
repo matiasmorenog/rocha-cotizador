@@ -12,24 +12,33 @@ type RochiAvatarProps = {
 };
 
 /**
- * Cache-bust so local/dev never sticks on old option-a/b bocetos.
- * Bump when Approved raster changes.
+ * Cache-bust so local/dev never sticks on stale Approved rasters.
+ * Bump when idle/thinking/talking PNGs change.
  */
-const ROCHI_SVG_REV = "approved-v5";
+const ROCHI_ASSET_REV = "approved-v7";
 
 /**
- * Canonical Approved medialuna — crop from `rochi-concept-approved.jpg`.
- * PNG (not option-a/b vector boceto). Matching `.svg` embeds same raster.
+ * Approved PNGs ship on a padded canvas so thinking/talking badges sit outside
+ * the pastry. Layout still sizes the *art* box (pre-pad medialuna) to `size`,
+ * and lets badges overflow the slot (`overflow: visible`).
  */
+const ROCHI_ART_W = 400;
+const ROCHI_ART_H = 360;
+const ROCHI_CANVAS_W = 508;
+const ROCHI_CANVAS_H = 488;
+const ROCHI_PAD_LEFT = 12;
+const ROCHI_PAD_TOP = 128;
+
+/** Live Approved medialuna PNGs only — thinking/talking bake large state markers. */
 const ROCHI_APPROVED_SRC: Record<RochiAvatarState, string> = {
-  idle: `/brand/rochi-approved.png?v=${ROCHI_SVG_REV}`,
-  thinking: `/brand/rochi-approved-thinking.png?v=${ROCHI_SVG_REV}`,
-  talking: `/brand/rochi-approved-talking.png?v=${ROCHI_SVG_REV}`,
+  idle: `/brand/rochi-approved.png?v=${ROCHI_ASSET_REV}`,
+  thinking: `/brand/rochi-approved-thinking.png?v=${ROCHI_ASSET_REV}`,
+  talking: `/brand/rochi-approved-talking.png?v=${ROCHI_ASSET_REV}`,
 };
 
 /**
- * FAB/chat avatar loads Approved concept raster from `/public/brand/`.
- * Fit/shadow live in `.rochi-avatar` CSS — never CSS background (no tile/clip).
+ * FAB/chat avatar loads Approved rasters from `/public/brand/`.
+ * Slot = visual weight of the croissant; badges may paint outside.
  */
 export function RochiAvatar({
   state = "idle",
@@ -38,23 +47,39 @@ export function RochiAvatar({
   title = "Rochi",
 }: RochiAvatarProps) {
   const src = ROCHI_APPROVED_SRC[state];
+  const scale = size / ROCHI_ART_W;
+  const imgW = ROCHI_CANVAS_W * scale;
+  const imgH = ROCHI_CANVAS_H * scale;
+  const artH = ROCHI_ART_H * scale;
+  const offsetX = -ROCHI_PAD_LEFT * scale;
+  const offsetY = -ROCHI_PAD_TOP * scale + (size - artH) / 2;
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- static Approved PNG; states swap src
-    <img
-      src={src}
-      width={size}
-      height={size}
-      alt={title}
-      draggable={false}
-      className={cn(
-        "rochi-avatar",
-        state === "idle" && "rochi-avatar--idle",
-        state === "thinking" && "rochi-avatar--thinking",
-        state === "talking" && "rochi-avatar--talking",
-        className,
-      )}
+    <span
+      className={cn("rochi-avatar-slot", className)}
       style={{ width: size, height: size }}
-    />
+      title={title}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element -- static Approved PNG; states swap src */}
+      <img
+        src={src}
+        width={ROCHI_CANVAS_W}
+        height={ROCHI_CANVAS_H}
+        alt={title}
+        draggable={false}
+        className={cn(
+          "rochi-avatar",
+          state === "idle" && "rochi-avatar--idle",
+          state === "thinking" && "rochi-avatar--thinking",
+          state === "talking" && "rochi-avatar--talking",
+        )}
+        style={{
+          width: imgW,
+          height: imgH,
+          left: offsetX,
+          top: offsetY,
+        }}
+      />
+    </span>
   );
 }

@@ -70,7 +70,11 @@ export function StockPanelFilters({
   }
 
   return (
-    <form className="space-y-3" onSubmit={onSubmit}>
+    <form
+      className="space-y-3"
+      onSubmit={onSubmit}
+      data-rochi-target="stock-filters"
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1">
           <Label htmlFor={`stock-customer-${tab}`}>Sucursal</Label>

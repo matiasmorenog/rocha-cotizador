@@ -828,19 +828,19 @@ export function SkeletonAdminDashboardPage() {
   );
 }
 
-/** Clientes / productos body — Excel sync + search/CTA + table (title outside). */
+/** Clientes / productos body — Excel LARGE (space-y-6) + search/table SMALL (space-y-3). */
 export function SkeletonAdminListBody() {
   return (
-    <>
+    <div className="space-y-6">
       <SkeletonExcelSyncPanel />
       <div className="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
           <Skeleton className="h-10 min-w-0 flex-1 rounded-md" />
           <Skeleton className="h-10 w-full shrink-0 rounded-md sm:w-36" />
         </div>
         <SkeletonTableRows rows={8} cols={5} admin />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -879,7 +879,7 @@ export function SkeletonAdminQuotesPage() {
 /** Cotizaciones filters + table (title already painted above Suspense). */
 export function SkeletonAdminQuotesPanel() {
   return (
-    <>
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="space-y-4">
           <div className="space-y-2">
@@ -896,19 +896,18 @@ export function SkeletonAdminQuotesPanel() {
           </div>
         </div>
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
         <Skeleton className="h-10 min-w-0 flex-1 rounded-md" />
         <Skeleton className="h-10 w-40 shrink-0 rounded-md" />
       </div>
       <SkeletonTableRows rows={8} cols={6} admin tableMinWidth="min-w-[42rem]" />
-    </>
+    </div>
   );
 }
 
-/** Generic admin shell while protected layout auth resolves. */
 /**
- * Full admin first-load shell — fake sidebar + content so refresh is not a
- * gray blank slab, and real AdminNav can stay hidden until settle.
+ * Full admin shell while `admin/layout` auth resolves (no real AdminNav yet).
+ * Card surfaces = neutral white (match live nav); shimmer bars stay sage.
  */
 export function SkeletonAdminShellPage() {
   return (
@@ -916,21 +915,18 @@ export function SkeletonAdminShellPage() {
       label="Cargando admin"
       className="admin-shell min-h-[min(70vh,36rem)]"
     >
-      {/* Desktop sidebar bones — matches sticky w-56 admin nav card */}
+      {/* Desktop sidebar bones — match live AdminNav (gap-1, h-8 / py-1.5 links) */}
       <div
-        className={cn(
-          "admin-desktop-sidebar rounded-xl border border-[var(--brand-primary)]/20",
-          "bg-[var(--brand-primary-soft)]/90 p-4 shadow-sm",
-        )}
+        className="admin-desktop-sidebar rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
         aria-hidden
       >
-        <div className="mb-5 space-y-2">
-          <Skeleton className="h-8 w-28" />
-          <Skeleton className="h-3 w-36" />
+        <div className="mb-3 border-b border-neutral-200 pb-3">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="mt-1.5 h-3 w-36" />
         </div>
-        <div className="space-y-2">
+        <div className="flex flex-col gap-1">
           {Array.from({ length: 7 }, (_, i) => (
-            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+            <Skeleton key={i} className="h-8 w-full rounded-md" />
           ))}
         </div>
       </div>
@@ -941,18 +937,13 @@ export function SkeletonAdminShellPage() {
         <Skeleton className="h-8 min-w-0 flex-1 rounded-md" />
       </div>
 
-      {/* Content column */}
+      {/* Content column — white cards; greenish only on .rocha-skeleton bars */}
       <div className="min-w-0 flex-1 space-y-6">
         <div className="space-y-2">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
-        <div
-          className={cn(
-            ADMIN_SKELETON_CARD,
-            "border-[var(--brand-primary)]/15 bg-[var(--brand-primary-soft)]/40 p-4 sm:p-5",
-          )}
-        >
+        <div className={cn(ADMIN_SKELETON_CARD, "p-4 sm:p-5")}>
           <div className="mb-4 flex flex-wrap gap-3">
             <Skeleton className="h-16 w-28 rounded-lg" />
             <Skeleton className="h-16 w-28 rounded-lg" />
@@ -1051,7 +1042,7 @@ export function SkeletonAdminDashboardMetrics({
 /** Listas de precios body — create card + table (title outside). */
 export function SkeletonAdminPriceListsBody() {
   return (
-    <>
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div className="min-w-0 flex-1 space-y-1">
@@ -1069,7 +1060,7 @@ export function SkeletonAdminPriceListsBody() {
         </div>
       </div>
       <SkeletonTableRows rows={5} cols={6} admin />
-    </>
+    </div>
   );
 }
 
@@ -1124,7 +1115,7 @@ export function SkeletonAdminStockSummaryBody({
 /** Stock body — tabs/filters/summary/history (page header chrome outside). */
 export function SkeletonAdminStockBody() {
   return (
-    <>
+    <div className="space-y-6">
       <div className="flex justify-end">
         <Skeleton className="h-10 w-40 shrink-0 rounded-md" />
       </div>
@@ -1159,7 +1150,7 @@ export function SkeletonAdminStockBody() {
           </div>
         ))}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -1174,13 +1165,13 @@ export function SkeletonAdminStockPage() {
 
 export function SkeletonAdminNewQuoteBody() {
   return (
-    <>
+    <div className="space-y-3">
       <div className={cn(ADMIN_SKELETON_CARD, "p-4")}>
         <Skeleton className="h-4 w-16" />
         <Skeleton className="mt-2 h-10 w-full rounded-md" />
       </div>
       <Skeleton className="h-4 w-72" />
-    </>
+    </div>
   );
 }
 

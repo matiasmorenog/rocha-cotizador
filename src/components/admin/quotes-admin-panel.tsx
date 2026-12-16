@@ -390,8 +390,11 @@ export function QuotesAdminPanel({
       : "Sin productos en este rango";
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="space-y-3">
+      <div
+        className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+        data-rochi-target="quotes-filters"
+      >
         <form onSubmit={onFilter} className="space-y-4">
           <div className="space-y-1">
             <p className="text-sm font-medium text-neutral-900">
@@ -480,15 +483,17 @@ export function QuotesAdminPanel({
 
       {view === "list" ? (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              ref={searchInputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar número o cliente…"
-              aria-label="Buscar cotizaciones"
-              className="min-w-0 flex-1"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+            <div data-rochi-target="quotes-search" className="min-w-0 flex-1">
+              <Input
+                ref={searchInputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar número o cliente…"
+                aria-label="Buscar cotizaciones"
+                className="w-full"
+              />
+            </div>
             <AdminNewQuoteTrigger
               pending={quoteTrigger.pending}
               itemCount={quoteTrigger.itemCount}
@@ -571,7 +576,7 @@ export function QuotesAdminPanel({
         </>
       ) : (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}

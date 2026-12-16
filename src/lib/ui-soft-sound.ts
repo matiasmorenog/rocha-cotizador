@@ -6,10 +6,10 @@
  * | Kind      | Character                                      | Fires when… |
  * |-----------|------------------------------------------------|-------------|
  * | `form`    | Whoosh — **open ≠ close** (rise/swell vs fall) | Draft modals; inline create/edit forms (usuarios, clientes, pagos); remito edit chrome. Close skipped when discard plays. |
- * | `panel`   | Softer whoosh — open ≠ close                   | **Mobile drawers only** (admin + customer) |
+ * | `panel`   | Softer whoosh — open ≠ close                   | Mobile drawers (admin + customer); **Rochi chat** open/close |
  * | `discard` | Trash crumple/drop (≠ form close)              | Botón **Descartar** on draft modals (cotización / producto / cliente / stock) |
  * | `cash`    | Soft cha-ching / register                      | Confirmar cotización OK (`Confirmar y ver remito` / `Confirmar y crear nuevo`) |
- * | `micro`   | Soft tick                                      | Selects, date pickers, column/KPI pickers, product/customer float lists, draft chip, Switch, import feedback |
+ * | `micro`   | Soft tick                                      | Selects, date pickers, column/KPI pickers, product/customer float lists, draft chip, Switch, import feedback; **Rochi** send (`open`) / receive (`close`) |
  *
  * No whoosh on: config tabs, Excel expand, cotizaciones list↔nueva, quote unit
  * toggles, remito weigh panel.

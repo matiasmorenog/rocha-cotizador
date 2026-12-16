@@ -1,33 +1,15 @@
-import { AdminModulePageHeader } from "@/components/admin/admin-module-page-header";
-import { adminModuleChromeForPath } from "@/lib/admin-module-chrome";
 import type { ReactNode } from "react";
 
-/** Segment loading: real title/description + content skeleton body. */
+/**
+ * Segment loading body only — section title lives in AdminStableModuleChrome
+ * (outside RouteViewEnter / pending cover).
+ */
 export function AdminModuleLoading({
-  path,
   children,
 }: {
-  path: string;
+  /** @deprecated path kept optional for call-site compat; chrome is stable. */
+  path?: string;
   children: ReactNode;
 }) {
-  const chrome = adminModuleChromeForPath(path);
-  return (
-    <div className="space-y-6">
-      {chrome ? (
-        <AdminModulePageHeader
-          title={chrome.title}
-          description={chrome.description}
-          titleClassName={
-            path.startsWith("/admin/stock") ||
-            path.startsWith("/admin/desperdicios") ||
-            path.startsWith("/admin/consumibles") ||
-            path.startsWith("/admin/mermas")
-              ? "text-xl font-semibold text-neutral-900"
-              : undefined
-          }
-        />
-      ) : null}
-      {children}
-    </div>
-  );
+  return <>{children}</>;
 }

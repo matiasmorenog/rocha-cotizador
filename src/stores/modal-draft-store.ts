@@ -166,6 +166,12 @@ export type AdminNewQuoteDraft = {
   customerAttentionToken: number;
   /** Prefill for “Nuevo cliente” when text named a shop but no catalog hit. */
   pendingCustomerNameHint: string | null;
+  /**
+   * Rochi → Pegar mensaje handoff. Panel watches `quoteFromTextPrefillToken`
+   * and injects `quoteFromTextPrefill` into the existing textarea (then interprets).
+   */
+  quoteFromTextPrefill: string | null;
+  quoteFromTextPrefillToken: number;
 };
 
 export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
@@ -182,6 +188,8 @@ export function emptyAdminNewQuoteDraft(): AdminNewQuoteDraft {
     pendingAiLines: [],
     customerAttentionToken: 0,
     pendingCustomerNameHint: null,
+    quoteFromTextPrefill: null,
+    quoteFromTextPrefillToken: 0,
   };
 }
 

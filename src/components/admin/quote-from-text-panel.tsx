@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -27,6 +27,12 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   const pendingAiCount = useModalDraftStore(
     (s) => s.adminNewQuote.pendingAiLines.length,
   );
+  const quoteFromTextPrefill = useModalDraftStore(
+    (s) => s.adminNewQuote.quoteFromTextPrefill,
+  );
+  const quoteFromTextPrefillToken = useModalDraftStore(
+    (s) => s.adminNewQuote.quoteFromTextPrefillToken,
+  );
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
   const clearDraft = useQuoteDraftStore((s) => s.clear);
   const addOrUpdate = useQuoteDraftStore((s) => s.addOrUpdate);
@@ -39,11 +45,14 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
   >([]);
   const [parseNotes, setParseNotes] = useState<string | null>(null);
   const awaitingCustomer = pendingAiCount > 0 && !customer;
+  const lastPrefillTokenRef = useRef(0);
+  const textRef = useRef(text);
+  useEffect(() => {
+    textRef.current = text;
+  }, [text]);
 
-  if (!enabled) return null;
-
-  async function interpret() {
-    const trimmed = text.trim();
+  async function interpret(rawText?: string) {
+    const trimmed = (rawText ?? textRef.current).trim();
     if (!trimmed) {
       setError("Pegá el mensaje del cliente.");
       return;
@@ -240,8 +249,31 @@ export function QuoteFromTextPanel({ enabled }: QuoteFromTextPanelProps) {
     );
   }
 
+  // Rochi handoff: inject pasted order into this same panel, then interpret.
+  useEffect(() => {
+    if (!enabled) return;
+    if (!quoteFromTextPrefillToken) return;
+    if (quoteFromTextPrefillToken === lastPrefillTokenRef.current) return;
+    const incoming = quoteFromTextPrefill?.trim() ?? "";
+    if (!incoming) return;
+
+    lastPrefillTokenRef.current = quoteFromTextPrefillToken;
+    patchAdminNewQuote({ quoteFromTextPrefill: null });
+    // Defer setState out of the effect body (lint: set-state-in-effect).
+    queueMicrotask(() => {
+      setText(incoming);
+      void interpret(incoming);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- token-driven handoff only
+  }, [enabled, quoteFromTextPrefillToken, quoteFromTextPrefill]);
+
+  if (!enabled) return null;
+
   return (
-    <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4">
+    <div
+      data-rochi-target="quote-from-text"
+      className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50/80 p-4"
+    >
       <div className="mb-2 flex items-center gap-2">
         <Sparkles
           className="h-4 w-4 text-[var(--brand-primary)]"

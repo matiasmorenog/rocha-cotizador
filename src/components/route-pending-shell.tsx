@@ -111,6 +111,7 @@ function customerSkeletonFor(path: string, isGuest: boolean) {
   );
 }
 
+/** Body-only — AdminStableModuleChrome owns the fixed section title. */
 function adminSkeletonFor(path: string) {
   if (path.startsWith("/entrar")) return <SkeletonChooserPage />;
   if (path.startsWith("/login")) return <SkeletonLoginPage />;
@@ -118,30 +119,22 @@ function adminSkeletonFor(path: string) {
     return <SkeletonLoginPage title="Cargando acceso admin" />;
   }
   if (path.startsWith("/admin/clientes")) {
-    return withModuleChrome(
-      path,
-      <SkeletonAdminListPage label="Cargando clientes" />,
-      "admin",
-    );
+    return <SkeletonAdminListPage label="Cargando clientes" />;
   }
   if (path.startsWith("/admin/productos")) {
-    return withModuleChrome(
-      path,
-      <SkeletonAdminListPage label="Cargando productos" />,
-      "admin",
-    );
+    return <SkeletonAdminListPage label="Cargando productos" />;
   }
   if (path.startsWith("/admin/listas-precios")) {
-    return withModuleChrome(path, <SkeletonAdminPriceListsPage />, "admin");
+    return <SkeletonAdminPriceListsPage />;
   }
   if (path.startsWith("/admin/cotizaciones/nueva")) {
-    return withModuleChrome(path, <SkeletonAdminNewQuotePage />, "admin");
+    return <SkeletonAdminNewQuotePage />;
   }
   if (path.startsWith("/admin/cotizaciones")) {
-    return withModuleChrome(path, <SkeletonAdminQuotesPage />, "admin");
+    return <SkeletonAdminQuotesPage />;
   }
   if (path.startsWith("/admin/configuracion")) {
-    return withModuleChrome(path, <SkeletonAdminConfigPage />, "admin");
+    return <SkeletonAdminConfigPage />;
   }
   if (
     path.startsWith("/admin/stock") ||
@@ -149,22 +142,15 @@ function adminSkeletonFor(path: string) {
     path.startsWith("/admin/consumibles") ||
     path.startsWith("/admin/mermas")
   ) {
-    return withModuleChrome(path, <SkeletonAdminStockPage />, "admin");
+    return <SkeletonAdminStockPage />;
   }
   if (path.startsWith("/admin/usuarios")) {
-    return withModuleChrome(
-      path,
-      <SkeletonAdminListPage label="Cargando usuarios" />,
-      "admin",
-    );
+    return <SkeletonAdminListPage label="Cargando usuarios" />;
   }
   if (path.startsWith("/admin/plataforma")) {
-    return withModuleChrome(path, <SkeletonAdminPriceListsPage />, "admin");
+    return <SkeletonAdminPriceListsPage />;
   }
-  if (path === "/admin" || path === "/admin/") {
-    return withModuleChrome(path, <SkeletonAdminDashboardPage />, "admin");
-  }
-  return withModuleChrome(path, <SkeletonAdminDashboardPage />, "admin");
+  return <SkeletonAdminDashboardPage />;
 }
 
 type RoutePendingShellProps = {

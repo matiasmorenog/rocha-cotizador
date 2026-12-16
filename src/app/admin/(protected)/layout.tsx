@@ -41,7 +41,10 @@ export default async function AdminLayout({
       >
         <AdminPageSafe>{children}</AdminPageSafe>
       </AdminShellGate>
-      <RochiAssistantHost enabled={rochiEnabled} />
+      <RochiAssistantHost
+        enabled={rochiEnabled}
+        quoteFromTextEnabled={quoteFromTextEnabled}
+      />
     </>
   );
 }

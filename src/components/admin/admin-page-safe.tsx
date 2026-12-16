@@ -1,8 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { AdminClientSafe } from "@/components/admin/admin-client-safe";
+import { AdminStableModuleChrome } from "@/components/admin/admin-stable-module-chrome";
 import { RoutePendingShell } from "@/components/route-pending-shell";
 import { RouteViewEnter } from "@/components/route-view-enter";
 import { Button } from "@/components/ui/button";
@@ -44,9 +45,15 @@ export function AdminPageSafe({ children }: { children: ReactNode }) {
       resetKey={pathname}
       fallback={<AdminPageFallback />}
     >
-      <RoutePendingShell variant="admin" coverGutters={false}>
-        <RouteViewEnter>{children}</RouteViewEnter>
-      </RoutePendingShell>
+      <div className="space-y-6">
+        {/* Title fixed — outside pending cover + route-view-enter remount. */}
+        <Suspense fallback={null}>
+          <AdminStableModuleChrome />
+        </Suspense>
+        <RoutePendingShell variant="admin" coverGutters={false}>
+          <RouteViewEnter>{children}</RouteViewEnter>
+        </RoutePendingShell>
+      </div>
     </AdminClientSafe>
   );
 }

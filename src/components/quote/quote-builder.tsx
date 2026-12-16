@@ -421,9 +421,10 @@ export function QuoteBuilder({
                       l.orderByUnit
                         ? "border-t border-amber-200 bg-amber-50"
                         : "border-t border-neutral-100",
+                      // One hairline only (no ring) — tinted divider on mint, no white peek.
                       customerId &&
                         suggestedSet.has(l.productId) &&
-                        "bg-[var(--brand-primary-soft)] ring-1 ring-inset ring-[var(--brand-primary)]/30",
+                        "border-t border-[color-mix(in_srgb,var(--brand-primary)_22%,var(--brand-primary-soft))] bg-[var(--brand-primary-soft)]",
                     )}
                   >
                     <td className="px-3 py-2 font-mono text-xs">{l.code}</td>

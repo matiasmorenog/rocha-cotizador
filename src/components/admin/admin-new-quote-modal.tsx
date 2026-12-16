@@ -96,7 +96,10 @@ export function AdminNewQuoteModal({
         icon: ClipboardPlus,
       }}
     >
-      <div className="flex max-h-[min(90vh,56rem)] flex-col">
+      <div
+        data-rochi-target="new-quote"
+        className="flex max-h-[min(90vh,56rem)] flex-col"
+      >
         <AdminDraftModalHeader
           titleId={TITLE_ID}
           title="Nueva cotización"
@@ -136,14 +139,16 @@ export function AdminNewQuoteTrigger({
   onClick: () => void;
 }) {
   return (
-    <AdminDraftTrigger
-      onClick={onClick}
-      pending={pending}
-      itemCount={itemCount}
-      idleLabel="Nueva cotización"
-      pendingLabel="Continuar cotización"
-      icon={ClipboardPlus}
-    />
+    <span data-rochi-target="new-quote" className="inline-flex">
+      <AdminDraftTrigger
+        onClick={onClick}
+        pending={pending}
+        itemCount={itemCount}
+        idleLabel="Nueva cotización"
+        pendingLabel="Continuar cotización"
+        icon={ClipboardPlus}
+      />
+    </span>
   );
 }
 

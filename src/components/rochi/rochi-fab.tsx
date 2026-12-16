@@ -19,7 +19,12 @@ export function RochiFab({ open, onToggle, className }: RochiFabProps) {
       aria-controls="rochi-chat-title"
       onClick={onToggle}
     >
-      <RochiAvatar state={open ? "talking" : "idle"} size={72} />
+      {/* Face toward content (left); chat-header avatar stays unflipped. */}
+      <RochiAvatar
+        state={open ? "talking" : "idle"}
+        size={72}
+        className="scale-x-[-1]"
+      />
     </button>
   );
 }
