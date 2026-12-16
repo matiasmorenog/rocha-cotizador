@@ -36,6 +36,7 @@ import {
   ROCHI_WELCOME_LINES,
 } from "@/lib/rochi/constants";
 import { validateRochiAttachmentParts } from "@/lib/rochi/attachments";
+import { splitRochiBold } from "@/lib/rochi/inline-bold";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
 import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
@@ -315,7 +316,17 @@ export function RochiChatPanel({
                   key={`${message.id}-t-${index}`}
                   className="whitespace-pre-wrap"
                 >
-                  {part.text}
+                  {isUser
+                    ? part.text
+                    : splitRochiBold(part.text).map((seg, i) =>
+                        seg.bold ? (
+                          <strong key={i} className="font-semibold">
+                            {seg.text}
+                          </strong>
+                        ) : (
+                          seg.text
+                        ),
+                      )}
                 </p>,
               ];
             }

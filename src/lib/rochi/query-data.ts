@@ -9,9 +9,25 @@ import {
   parseArgentinaDateOnlyStart,
   parseArgentinaDateOnlyEndExclusive,
 } from "@/lib/argentina-time";
+import {
+  getAdminClientesPageData,
+  type AdminCustomerTableRow,
+} from "@/lib/admin-customers-data";
+import { getCachedUnitPricesForCatalog } from "@/lib/price-list-resolve";
+import {
+  getActiveProductsBase,
+  getProductsCatalogVersion,
+} from "@/lib/products-cache";
 import { quoteStatusLabel } from "@/lib/quote-status";
 import { foldSearchText } from "@/lib/search-fold";
+import { rankRochiProducts } from "@/lib/rochi/search";
 import { z } from "zod";
+
+/** Active customer row from admin clientes cache (customers + price-lists tags). */
+type RochiCachedCustomer = AdminCustomerTableRow & {
+  /** True when assigned list is missing or isBase. */
+  usesBasePrice: boolean;
+};
 
 export const rochiQueryIntentSchema = z.discriminatedUnion("intent", [
   z.object({
@@ -37,6 +53,17 @@ export const rochiQueryIntentSchema = z.discriminatedUnion("intent", [
     intent: z.literal("quotes_by_status"),
     fromYmd: z.string().nullable(),
     toYmd: z.string().nullable(),
+  }),
+  /** List unit price for a product (optional customer for their price list). */
+  z.object({
+    intent: z.literal("product_price"),
+    productQuery: z.string().min(1),
+    customerQuery: z.string().nullable(),
+  }),
+  /** Payment/delivery terms + list name for a customer. */
+  z.object({
+    intent: z.literal("customer_terms"),
+    customerQuery: z.string().min(1),
   }),
 ]);
 
@@ -72,25 +99,22 @@ function rangeFromIntent(
   };
 }
 
-async function findCustomerByQuery(customerQuery: string) {
+async function findCustomerByQuery(
+  customerQuery: string,
+): Promise<RochiCachedCustomer | null> {
   const needle = foldSearchText(customerQuery.trim());
   if (!needle) return null;
 
-  const rows = await db.customer.findMany({
-    where: { active: true },
-    take: 80,
-    orderBy: { code: "asc" },
-    select: {
-      id: true,
-      code: true,
-      name: true,
-      nameNote: true,
-    },
-  });
+  // Prefer admin clientes page cache (tagged customers + price-lists) over live findMany.
+  const { customers, priceLists } = await getAdminClientesPageData();
+  const isBaseByListId = new Map(
+    priceLists.map((l) => [l.id, Boolean(l.isBase)] as const),
+  );
 
-  let best: (typeof rows)[number] | null = null;
+  let best: AdminCustomerTableRow | null = null;
   let bestScore = 0;
-  for (const c of rows) {
+  for (const c of customers) {
+    if (!c.active) continue;
     const code = foldSearchText(c.code);
     const name = foldSearchText(c.name);
     let score = 0;
@@ -103,7 +127,11 @@ async function findCustomerByQuery(customerQuery: string) {
       best = c;
     }
   }
-  return bestScore >= 50 ? best : null;
+  if (!best || bestScore < 50) return null;
+
+  const usesBasePrice =
+    !best.priceListId || isBaseByListId.get(best.priceListId) === true;
+  return { ...best, usesBasePrice };
 }
 
 /**
@@ -258,6 +286,110 @@ export async function runRochiQuery(
           statusLabel: quoteStatusLabel(g.status),
           count: g._count._all,
         })),
+      };
+    }
+    case "product_price": {
+      // Products: getActiveProductsBase (CACHE_TAGS.products).
+      const products = await getActiveProductsBase();
+      const ranked = rankRochiProducts(
+        products.map((p) => ({
+          id: p.id,
+          code: p.code,
+          name: p.name,
+          rubro: p.rubro,
+          basePrice: Number(p.basePrice),
+          available: true,
+        })),
+        intent.productQuery,
+        5,
+      );
+      if (ranked.length === 0) {
+        return {
+          intent: "product_price",
+          error: `No encontré producto para "${intent.productQuery}"`,
+        };
+      }
+      const top = ranked[0]!;
+      const productRow = products.find((p) => p.id === top.id);
+      if (!productRow) {
+        return {
+          intent: "product_price",
+          error: `No encontré producto para "${intent.productQuery}"`,
+        };
+      }
+
+      // Customer resolve: admin clientes cache (customers + price-lists tags).
+      let customer: RochiCachedCustomer | null = null;
+      if (intent.customerQuery?.trim()) {
+        customer = await findCustomerByQuery(intent.customerQuery);
+        if (!customer) {
+          return {
+            intent: "product_price",
+            error: `No encontré cliente para "${intent.customerQuery}"`,
+            productHint: { code: top.code, name: top.name },
+          };
+        }
+      }
+
+      // Prices: same helper as GET /api/products/catalog (products + price-lists tags).
+      const priceListId = customer?.priceListId ?? null;
+      const stamp = await getProductsCatalogVersion();
+      const unitPrices = await getCachedUnitPricesForCatalog(
+        priceListId,
+        stamp,
+      );
+      const unitPrice = unitPrices[productRow.code];
+      if (unitPrice == null || !Number.isFinite(unitPrice)) {
+        return {
+          intent: "product_price",
+          error: `Sin precio para ${productRow.code}`,
+          productHint: { code: productRow.code, name: productRow.name },
+        };
+      }
+
+      const usesBase = !customer || customer.usesBasePrice;
+      return {
+        intent: "product_price",
+        product: {
+          code: productRow.code,
+          name: productRow.name,
+          rubro: productRow.rubro,
+        },
+        customer: customer
+          ? {
+              code: customer.code,
+              name: customer.name,
+              priceListName: customer.priceListName ?? "Precio base",
+            }
+          : null,
+        unitPrice,
+        priceSource: usesBase ? "base" : "customer_list",
+        alternatives: ranked.slice(1).map((p) => ({
+          code: p.code,
+          name: p.name,
+        })),
+      };
+    }
+    case "customer_terms": {
+      // Customer resolve: admin clientes cache (includes terms fields).
+      const customer = await findCustomerByQuery(intent.customerQuery);
+      if (!customer) {
+        return {
+          intent: "customer_terms",
+          error: `No encontré cliente para "${intent.customerQuery}"`,
+        };
+      }
+      return {
+        intent: "customer_terms",
+        customer: {
+          code: customer.code,
+          name: customer.name,
+          nameNote: customer.nameNote,
+          priceListName: customer.priceListName ?? "Precio base",
+          paymentTerms: customer.paymentTerms,
+          deliveryHours: customer.deliveryHours,
+          notes: customer.notes,
+        },
       };
     }
     default: {
