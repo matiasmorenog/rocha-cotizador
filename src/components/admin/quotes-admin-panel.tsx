@@ -6,10 +6,9 @@ import {
   useMemo,
   useRef,
   useState,
-  type ReactNode,
 } from "react";
 import Link from "next/link";
-import { ChevronDown, FileText } from "lucide-react";
+import { FileText } from "lucide-react";
 import {
   AdminNewQuoteTrigger,
   useAdminNewQuoteTriggerState,
@@ -25,10 +24,6 @@ import {
   SolapasTabButton,
   SolapasTabList,
 } from "@/components/ui/solapas-tabs";
-import {
-  useExitPresence,
-  QUOTE_PICKER_FLOAT_MS,
-} from "@/hooks/use-exit-presence";
 import { useSmoothListHeight } from "@/hooks/use-smooth-list-height";
 import { useSmoothColumnWidths } from "@/hooks/use-smooth-column-widths";
 import {
@@ -37,12 +32,8 @@ import {
 } from "@/hooks/use-selected-row";
 import { sortRows, useTableSort } from "@/hooks/use-table-sort";
 import type { AdminProductSalesRow } from "@/lib/admin-quotes-by-product";
-import {
-  ARGENTINA_TZ,
-  splitQuotesByDayCutoff,
-} from "@/lib/argentina-time";
+import { ARGENTINA_TZ } from "@/lib/argentina-time";
 import { formatDeliveryDateLabel } from "@/lib/delivery-date";
-import { formatOrderCutoffHourLabel, isOrderCutoffEnforced } from "@/lib/order-cutoff";
 import { quoteStatusLabel } from "@/lib/quote-status";
 import { cn, formatPrice, formatQty } from "@/lib/utils";
 import { filterFoldedSearch } from "@/lib/search-fold";
@@ -75,95 +66,44 @@ export type QuoteListRow = {
   customer: { code: string; name: string };
 };
 
-function afterCutoffSummary(count: number, cutoffHour: number): string {
-  const hora = formatOrderCutoffHourLabel(cutoffHour);
-  if (count === 1) {
-    return `1 cotización ingresada después del cierre (${hora})`;
-  }
-  return `${count} cotizaciones ingresadas después del cierre (${hora})`;
-}
-
-/** Late rows: padding in inner pad so 0fr↔1fr cell shells can ease table height. */
-function LateCell({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <td className={cn("quote-draft-row-td", className)}>
-      <div className="quote-draft-row-cell-shell">
-        <div className="quote-draft-row-cell-clip">
-          <div className="quote-draft-row-cell-pad">{children}</div>
-        </div>
-      </div>
-    </td>
-  );
-}
-
 function QuoteDataRow({
   qrow,
-  muted,
   className,
   rowProps,
 }: {
   qrow: QuoteListRow;
-  muted?: boolean;
   className?: string;
   rowProps?: RowSelectionProps;
 }) {
-  const numberCell = (
-    <Link
-      href={`/remitos/${qrow.number}`}
-      className="font-medium text-[var(--brand-primary)] hover:underline"
-    >
-      {qrow.number}
-    </Link>
-  );
-  const customerCell = (
-    <>
-      {qrow.customer.code} — {qrow.customer.name}
-    </>
-  );
-  const createdCell = new Date(qrow.createdAt).toLocaleString("es-AR", {
-    timeZone: ARGENTINA_TZ,
-  });
-  const deliveryCell = formatDeliveryDateLabel(qrow.deliveryDate);
-  const statusCell = (
-    <Badge variant="success">{quoteStatusLabel(qrow.status)}</Badge>
-  );
-  const totalCell = formatPrice(qrow.total);
-
   return (
     <tr
       {...rowProps}
       tabIndex={0}
-      className={cn(
-        "admin-table-row border-t border-neutral-200",
-        muted && "bg-amber-50/40",
-        className,
-      )}
+      className={cn("admin-table-row border-t border-neutral-200", className)}
     >
-      {muted ? (
-        <>
-          <LateCell>{numberCell}</LateCell>
-          <LateCell>{customerCell}</LateCell>
-          <LateCell>{createdCell}</LateCell>
-          <LateCell className="text-neutral-700">{deliveryCell}</LateCell>
-          <LateCell>{statusCell}</LateCell>
-          <LateCell className="font-medium">{totalCell}</LateCell>
-        </>
-      ) : (
-        <>
-          <td className="px-3 py-2">{numberCell}</td>
-          <td className="px-3 py-2">{customerCell}</td>
-          <td className="px-3 py-2">{createdCell}</td>
-          <td className="px-3 py-2 text-neutral-700">{deliveryCell}</td>
-          <td className="px-3 py-2">{statusCell}</td>
-          <td className="px-3 py-2 font-medium">{totalCell}</td>
-        </>
-      )}
+      <td className="px-3 py-2">
+        <Link
+          href={`/remitos/${qrow.number}`}
+          className="font-medium text-[var(--brand-primary)] hover:underline"
+        >
+          {qrow.number}
+        </Link>
+      </td>
+      <td className="px-3 py-2">
+        {qrow.customer.code} — {qrow.customer.name}
+      </td>
+      <td className="px-3 py-2">
+        {new Date(qrow.createdAt).toLocaleString("es-AR", {
+          timeZone: ARGENTINA_TZ,
+        })}
+      </td>
+      <td className="px-3 py-2 text-neutral-700">
+        {formatDeliveryDateLabel(qrow.deliveryDate)}
+      </td>
+      <td className="px-3 py-2">
+        <Badge variant="success">{quoteStatusLabel(qrow.status)}</Badge>
+      </td>
+      <td className="px-3 py-2 font-medium">{formatPrice(qrow.total)}</td>
     </tr>
   );
 }
@@ -172,12 +112,10 @@ export function QuotesAdminPanel({
   initialQuotes,
   defaultFromLocal,
   defaultToLocal,
-  orderCutoffHourAr,
 }: {
   initialQuotes: QuoteListRow[];
   defaultFromLocal: string;
   defaultToLocal: string;
-  orderCutoffHourAr: number;
 }) {
   const [from, setFrom] = useState(defaultFromLocal);
   const [to, setTo] = useState(defaultToLocal);
@@ -191,17 +129,11 @@ export function QuotesAdminPanel({
   const [loading, setLoading] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [lateOpen, setLateOpen] = useState(false);
   const quoteTrigger = useAdminNewQuoteTriggerState();
   const { sort: listSort, toggle: toggleListSort } =
     useTableSort<QuoteSortKey>();
   const { sort: productSort, toggle: toggleProductSort } =
     useTableSort<ProductSalesSortKey>();
-  const {
-    present: latePresent,
-    exiting: lateExiting,
-    animKey: lateAnimKey,
-  } = useExitPresence(lateOpen, QUOTE_PICKER_FLOAT_MS, { sound: "micro" });
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -249,31 +181,14 @@ export function QuotesAdminPanel({
     [filtered, listSort],
   );
 
-  const { main, afterCutoff } = useMemo(() => {
-    if (!isOrderCutoffEnforced()) {
-      return { main: sortedQuotes, afterCutoff: [] as typeof sortedQuotes };
-    }
-    return splitQuotesByDayCutoff(sortedQuotes, to, orderCutoffHourAr);
-  }, [sortedQuotes, to, orderCutoffHourAr]);
-
-  // Freeze late rows while exit plays (filter can clear afterCutoff same tick).
-  const [frozenLate, setFrozenLate] = useState(afterCutoff);
-  if (lateOpen && frozenLate !== afterCutoff) {
-    setFrozenLate(afterCutoff);
-  }
-  const lateRows = lateOpen ? afterCutoff : frozenLate;
-
   const tableHeightLockRef = useRef<HTMLDivElement>(null);
   useSmoothListHeight(tableHeightLockRef, filtered.length);
 
   const tableRef = useRef<HTMLTableElement>(null);
   useSmoothColumnWidths(tableRef, `${query}|${filtered.length}`);
   const rowIds = useMemo(
-    () => [
-      ...(latePresent ? lateRows.map((r) => r.id) : []),
-      ...main.map((r) => r.id),
-    ],
-    [latePresent, lateRows, main],
+    () => sortedQuotes.map((r) => r.id),
+    [sortedQuotes],
   );
   const { rowProps } = useSelectedRow(rowIds);
 
@@ -302,7 +217,6 @@ export function QuotesAdminPanel({
       throw new Error(data.error ?? "No se pudo filtrar");
     }
     setQuotes(data.quotes ?? []);
-    setLateOpen(false);
   }
 
   async function loadProducts() {
@@ -468,7 +382,7 @@ export function QuotesAdminPanel({
   const emptyLabel = query.trim()
     ? "Sin cotizaciones para esa búsqueda"
     : "Sin cotizaciones en este rango";
-  const showEmpty = main.length === 0 && afterCutoff.length === 0;
+  const showEmpty = sortedQuotes.length === 0;
   const productEmptyLabel = productQuery.trim()
     ? "Sin productos para esa búsqueda"
     : query.trim()
@@ -476,27 +390,19 @@ export function QuotesAdminPanel({
       : "Sin productos en este rango";
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="space-y-3">
+      <div
+        className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+        data-rochi-target="quotes-filters"
+      >
         <form onSubmit={onFilter} className="space-y-4">
           <div className="space-y-1">
             <p className="text-sm font-medium text-neutral-900">
               Filtrar cotizaciones
             </p>
             <p className="text-xs text-neutral-500">
-              {isOrderCutoffEnforced() ? (
-                <>
-                  Por defecto: esta semana (lunes → hoy, hora Argentina). Las
-                  ingresadas después del cierre (
-                  {formatOrderCutoffHourLabel(orderCutoffHourAr)}) van arriba, en
-                  una fila expansible (orden más reciente primero).
-                </>
-              ) : (
-                <>
-                  Por defecto: esta semana (lunes → hoy, hora Argentina). Orden
-                  más reciente primero.
-                </>
-              )}
+              Por defecto: esta semana (lunes → hoy, hora Argentina). Orden más
+              reciente primero.
             </p>
           </div>
 
@@ -577,15 +483,17 @@ export function QuotesAdminPanel({
 
       {view === "list" ? (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              ref={searchInputRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Buscar número o cliente…"
-              aria-label="Buscar cotizaciones"
-              className="min-w-0 flex-1"
-            />
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+            <div data-rochi-target="quotes-search" className="min-w-0 flex-1">
+              <Input
+                ref={searchInputRef}
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Buscar número o cliente…"
+                aria-label="Buscar cotizaciones"
+                className="w-full"
+              />
+            </div>
             <AdminNewQuoteTrigger
               pending={quoteTrigger.pending}
               itemCount={quoteTrigger.itemCount}
@@ -643,62 +551,7 @@ export function QuotesAdminPanel({
                   </tr>
                 </thead>
                 <tbody>
-                  {afterCutoff.length > 0 ? (
-                    <tr className="border-t border-neutral-200 bg-amber-50/50 transition-colors hover:bg-amber-50/80">
-                      <td colSpan={6} className="p-0">
-                        <button
-                          type="button"
-                          onClick={() => setLateOpen((o) => !o)}
-                          aria-expanded={lateOpen}
-                          className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm font-medium text-amber-950"
-                        >
-                          <span>
-                            {afterCutoffSummary(
-                              afterCutoff.length,
-                              orderCutoffHourAr,
-                            )}
-                            <span className="mt-0.5 block text-xs font-normal text-amber-800/80">
-                              Próximo ciclo de preparación —{" "}
-                              {lateOpen ? "ocultar" : "mostrar"}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            className={cn(
-                              "h-4 w-4 shrink-0 text-amber-900/70 transition-transform duration-200 motion-reduce:transition-none",
-                              lateOpen && "rotate-180",
-                            )}
-                            aria-hidden
-                          />
-                        </button>
-                      </td>
-                    </tr>
-                  ) : null}
-
-                  {latePresent
-                    ? lateRows.map((qrow) => (
-                        <QuoteDataRow
-                          key={`${lateAnimKey}-${qrow.id}`}
-                          qrow={qrow}
-                          muted
-                          rowProps={rowProps(qrow.id)}
-                          className={cn(
-                            lateExiting
-                              ? "admin-late-row-exit pointer-events-none"
-                              : "admin-late-row-enter",
-                          )}
-                        />
-                      ))
-                    : null}
-
-                  {afterCutoff.length > 0 && main.length > 0 ? (
-                    <tr aria-hidden className="pointer-events-none">
-                      <td colSpan={6} className="border-0 p-0">
-                        <div className="h-0.5 w-full bg-amber-300" />
-                      </td>
-                    </tr>
-                  ) : null}
-
-                  {main.map((qrow) => (
+                  {sortedQuotes.map((qrow) => (
                     <QuoteDataRow
                       key={qrow.id}
                       qrow={qrow}
@@ -723,7 +576,7 @@ export function QuotesAdminPanel({
         </>
       ) : (
         <>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}

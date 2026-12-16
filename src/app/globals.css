@@ -465,9 +465,27 @@ select:not([multiple]):disabled {
   animation-delay: var(--hub-enter-delay, 0ms);
 }
 
+/* Admin section title — opacity only (no lift) when chrome text changes. */
+@keyframes admin-module-chrome-crossfade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.admin-module-chrome-crossfade {
+  animation: admin-module-chrome-crossfade 0.22s ease both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .customer-home-hub-enter,
   .route-view-enter {
+    animation: none;
+  }
+
+  .admin-module-chrome-crossfade {
     animation: none;
   }
 }
@@ -767,7 +785,7 @@ select:not([multiple]):disabled {
   Remito edit chrome exit: fade action buttons while column width FLIPs shut
   (useSmoothColumnWidths soft-hides data-col-collapse under auto to measure
   true content next-widths — not equalized fixed tracks). Per-row weigh/edit
-  panels use admin-late-row-enter/exit. Keep in sync with SEARCH_TABLE_RESIZE_MS.
+  panels use remito-edit-panel-enter/exit. Keep in sync with SEARCH_TABLE_RESIZE_MS.
 */
 @keyframes remito-edit-chrome-exit {
   from {
@@ -989,28 +1007,6 @@ select:not([multiple]):disabled {
 
 .quote-unit-banner-exit {
   animation: quote-unit-banner-close 0.2s ease-in both;
-}
-
-/*
-  Admin cotizaciones: after-cutoff rows expand/collapse.
-  Fade + slight slide on <tr> (~200ms); height via cell 0fr↔1fr
-  (same shell as draft rows) so table grow/shrink eases with content.
-  Keep-mount via useExitPresence; reduced-motion → instant unmount.
-*/
-.admin-late-row-enter {
-  animation: quote-draft-row-enter 0.2s ease-out both;
-}
-
-.admin-late-row-exit {
-  animation: quote-draft-row-exit 0.2s ease-in both;
-}
-
-.admin-late-row-enter .quote-draft-row-cell-shell {
-  animation: quote-draft-cell-open 0.2s ease-out both;
-}
-
-.admin-late-row-exit .quote-draft-row-cell-shell {
-  animation: quote-draft-cell-close 0.2s ease-in both;
 }
 
 /*
@@ -1704,6 +1700,7 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .login-session-pane,
   .route-view-enter,
   .route-view-enter .admin-dashboard-kpi-stagger > *,
+  .admin-module-chrome-crossfade,
   .shell-nav-reveal > *,
   .solapas-tab-indicator-animate,
   .solapas-tab-content-enter,
@@ -1713,10 +1710,6 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .quote-unit-warn-exit,
   .quote-unit-banner-enter,
   .quote-unit-banner-exit,
-  .admin-late-row-enter,
-  .admin-late-row-exit,
-  .admin-late-row-enter .quote-draft-row-cell-shell,
-  .admin-late-row-exit .quote-draft-row-cell-shell,
   .remito-edit-panel-enter .quote-draft-row-cell-shell,
   .remito-edit-panel-exit .quote-draft-row-cell-shell,
   .admin-drawer-backdrop-enter,
@@ -1857,10 +1850,6 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   .quote-draft-row-exit,
   .quote-draft-row-exit-soft,
   .quote-draft-row-exit .quote-draft-row-cell-shell,
-  .admin-late-row-enter,
-  .admin-late-row-exit,
-  .admin-late-row-enter .quote-draft-row-cell-shell,
-  .admin-late-row-exit .quote-draft-row-cell-shell,
   .remito-edit-panel-enter .quote-draft-row-cell-shell,
   .remito-edit-panel-exit .quote-draft-row-cell-shell,
   .remito-edit-chrome-exit {
@@ -2266,34 +2255,36 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 }
 
 /* ——— Rochi assistant ——— */
-@keyframes rochi-blink {
-  0%, 92%, 100% { transform: scaleY(1); }
-  96% { transform: scaleY(0.12); }
-}
 @keyframes rochi-bounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-2px); }
-}
-@keyframes rochi-dot-pulse {
-  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
-  40% { opacity: 1; transform: translateY(-1px); }
 }
 @keyframes rochi-panel-enter {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Avatar is always <img> — never background-image (avoids tile/clip). */
+/*
+ * Slot = croissant visual weight (FAB 72 / chat 32).
+ * Padded canvas img is absolutely positioned so the pastry fills the slot;
+ * thinking/talking badges paint outside (`overflow: visible`).
+ */
+.rochi-avatar-slot {
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  overflow: visible;
+  vertical-align: middle;
+  line-height: 0;
+}
 .rochi-avatar {
+  position: absolute;
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  object-position: center;
+  max-width: none;
+  max-height: none;
+  object-fit: fill;
   background-color: transparent;
   background-image: none;
-  background-repeat: no-repeat;
-  background-size: contain;
   /* Depth under the pastry silhouette (Approved sheet). */
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.28));
   pointer-events: none;
@@ -2301,26 +2292,10 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   -webkit-user-drag: none;
 }
 
-.rochi-avatar--idle .rochi-avatar__eye {
-  transform-origin: center;
-  transform-box: fill-box;
-  animation: rochi-blink 4.5s ease-in-out infinite;
-}
-.rochi-avatar--idle .rochi-avatar__eye:nth-child(2) {
-  animation-delay: 0.08s;
-}
+/* Thinking/talking markers are baked into PNGs — no DOM eye/dot overlays. */
 .rochi-avatar--talking {
   animation: rochi-bounce 0.7s ease-in-out infinite;
   transform-origin: center bottom;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--1 {
-  animation: rochi-dot-pulse 1.2s ease-in-out infinite;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--2 {
-  animation: rochi-dot-pulse 1.2s ease-in-out 0.15s infinite;
-}
-.rochi-avatar--thinking .rochi-avatar__dot--3 {
-  animation: rochi-dot-pulse 1.2s ease-in-out 0.3s infinite;
 }
 
 .rochi-fab {
@@ -2371,15 +2346,178 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
   flex-direction: column;
   border-radius: 0.875rem;
   border: 1px solid color-mix(in srgb, #b74723 28%, var(--border, #e5e5e5));
-  background: var(--background, #fff);
+  background: #fff;
+  color: #171717;
   box-shadow: 0 12px 40px rgb(0 0 0 / 0.18);
-  overflow: hidden;
+  /* Visible so header/row avatars can show baked badges outside the slot. */
+  overflow: visible;
   animation: rochi-panel-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
   transition: bottom 0.28s ease-in-out;
 }
 
-html.admin-sober-dark .rochi-fab,
-.admin-sober-dark .rochi-fab {
+.rochi-chat-header {
+  border-color: #e5e5e5;
+  background: #fafafa;
+  overflow: visible;
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.rochi-chat-title {
+  color: #171717;
+}
+.rochi-chat-subtitle,
+.rochi-chat-muted {
+  color: #737373;
+}
+.rochi-chat-scroller {
+  overflow-x: hidden;
+  background: #fff;
+}
+.rochi-chat-composer {
+  border-color: #e5e5e5;
+  background: #fafafa;
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
+}
+
+/* Chat bubbles — WhatsApp-ish alignment without copying palette */
+.rochi-chat-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  max-width: 100%;
+  overflow: visible;
+}
+.rochi-chat-row--user {
+  justify-content: flex-end;
+}
+.rochi-chat-row--assistant {
+  justify-content: flex-start;
+}
+
+/* User chat avatar — brand teal circle, mirrors assistant row slot. */
+.rochi-user-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--brand-primary);
+  color: #fff;
+  line-height: 0;
+}
+.rochi-user-avatar__icon {
+  display: block;
+}
+.rochi-chat-bubble {
+  max-width: min(85%, 18rem);
+  padding: 0.55rem 0.75rem;
+  line-height: 1.4;
+  word-break: break-word;
+}
+/* User = soft teal; assistant = soft pastry (same lightness as --brand-primary-soft). */
+.rochi-chat-bubble--user {
+  border-radius: 1rem 1rem 0.25rem 1rem;
+  background: var(--brand-primary-soft);
+  color: #171717;
+  border: 1px solid color-mix(in srgb, var(--brand-primary) 22%, transparent);
+}
+.rochi-chat-bubble--assistant {
+  border-radius: 1rem 1rem 1rem 0.25rem;
+  /* Mirror teal-soft wash: light latte tint, no heavy terracotta fill. */
+  background: color-mix(in srgb, var(--brand-latte) 22%, #fffaf6);
+  color: #171717;
+  border: 1px solid color-mix(in srgb, var(--brand-latte) 38%, transparent);
+}
+.rochi-chat-bubble > p + p {
+  margin-top: 0.35rem;
+}
+
+/*
+  Dedicated input surface — avoid Tailwind `bg-white`, which admin dark
+  remaps to #202c33 (reads as black with weak placeholder contrast).
+*/
+.rochi-chat-input {
+  background-color: #ffffff;
+  color: #171717;
+  border-color: #d4d4d4;
+  color-scheme: light;
+}
+.rochi-chat-input::placeholder {
+  color: #a3a3a3;
+  opacity: 1;
+}
+.rochi-chat-input:disabled {
+  opacity: 0.6;
+}
+
+/* Deep-target emphasize (password form, etc.) */
+@keyframes rochi-target-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(-5px);
+  }
+  30% {
+    transform: translateX(5px);
+  }
+  45% {
+    transform: translateX(-4px);
+  }
+  60% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+  90% {
+    transform: translateX(2px);
+  }
+}
+@keyframes rochi-target-pulse {
+  0% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--brand-primary, #b74723) 0%, transparent),
+      0 0 0 0 transparent;
+  }
+  30% {
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--brand-primary, #b74723) 55%, transparent),
+      0 0 0 12px color-mix(in srgb, var(--brand-primary, #b74723) 22%, transparent);
+  }
+  70% {
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--brand-primary, #b74723) 40%, transparent),
+      0 0 0 8px color-mix(in srgb, var(--brand-primary, #b74723) 14%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 0 color-mix(in srgb, var(--brand-primary, #b74723) 0%, transparent),
+      0 0 0 0 transparent;
+  }
+}
+.rochi-target-emphasize {
+  border-radius: 0.5rem;
+  outline: 3px solid color-mix(in srgb, var(--brand-primary, #b74723) 85%, transparent);
+  outline-offset: 3px;
+  background-color: color-mix(
+    in srgb,
+    var(--brand-primary, #b74723) 14%,
+    transparent
+  ) !important;
+  animation:
+    rochi-target-shake 0.55s ease-in-out,
+    rochi-target-pulse 1.8s ease-out 0.05s 2;
+}
+[data-rochi-target] {
+  scroll-margin-top: 4.5rem;
+}
+
+html[data-admin-sober-dark] .rochi-fab,
+html[data-admin-theme="dark"] .rochi-fab {
   /* Same transparent hit area — mascot carries its own drop-shadow */
   background-color: transparent;
   background-image: none;
@@ -2388,21 +2526,49 @@ html.admin-sober-dark .rochi-fab,
   box-shadow: none;
   overflow: visible;
 }
-html.admin-sober-dark .rochi-chat-panel,
-.admin-sober-dark .rochi-chat-panel {
+html[data-admin-theme="dark"] .rochi-chat-panel {
   background: #1a242b;
   border-color: color-mix(in srgb, #b74723 40%, #2a3942);
   color: #e9edef;
 }
+html[data-admin-theme="dark"] .rochi-chat-header,
+html[data-admin-theme="dark"] .rochi-chat-composer {
+  background: #202c33;
+  border-color: #2a3942;
+}
+html[data-admin-theme="dark"] .rochi-chat-title {
+  color: #e9edef;
+}
+html[data-admin-theme="dark"] .rochi-chat-subtitle,
+html[data-admin-theme="dark"] .rochi-chat-muted {
+  color: #8696a0;
+}
+html[data-admin-theme="dark"] .rochi-chat-bubble--user {
+  background: color-mix(in srgb, var(--brand-primary) 18%, #2a3942);
+  color: #f5f5f5;
+  border-color: color-mix(in srgb, var(--brand-primary) 32%, #374955);
+}
+html[data-admin-theme="dark"] .rochi-chat-bubble--assistant {
+  background: color-mix(in srgb, var(--brand-latte) 16%, #2a3942);
+  color: #f5f5f5;
+  border-color: color-mix(in srgb, var(--brand-latte) 28%, #374955);
+}
+html[data-admin-theme="dark"] .rochi-chat-input {
+  background-color: #2a3942;
+  color: #e9edef;
+  border-color: #455a64;
+  color-scheme: dark;
+}
+html[data-admin-theme="dark"] .rochi-chat-input::placeholder {
+  color: #8696a0;
+  opacity: 1;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .rochi-avatar--idle .rochi-avatar__eye,
   .rochi-avatar--talking,
-  .rochi-avatar--thinking .rochi-avatar__dot--1,
-  .rochi-avatar--thinking .rochi-avatar__dot--2,
-  .rochi-avatar--thinking .rochi-avatar__dot--3,
   .rochi-chat-panel,
-  .rochi-fab {
+  .rochi-fab,
+  .rochi-target-emphasize {
     animation: none !important;
     transition: none !important;
   }

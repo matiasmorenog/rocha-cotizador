@@ -2,7 +2,6 @@ import { Suspense, type ReactNode } from "react";
 import { requireStaffPermission } from "@/lib/session";
 import { AdminStockReports } from "@/components/admin/admin-stock-reports";
 import { AdminStockSummarySection } from "@/components/admin/admin-stock-summary-section";
-import { StockPageHeader } from "@/components/admin/stock-page-header";
 import { StockPanelFilters } from "@/components/admin/stock-panel-filters";
 import { StockTabPanel } from "@/components/admin/stock-tab-panel";
 import { StockTabs } from "@/components/admin/stock-tabs";
@@ -171,12 +170,6 @@ export default async function AdminStockPage({
 
   return (
     <div className="space-y-6">
-      <StockPageHeader
-        title="Stock"
-        description="Desperdicios, consumibles y activos del local por sucursal."
-        stockModule={stockModule}
-      />
-
       <StockTabs active={tab} from={from} to={to} customerId={customerId} />
 
       <StockTabPanel tabKey={tab}>

@@ -18,33 +18,43 @@ import { Paperclip, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { RochiAvatar, type RochiAvatarState } from "@/components/rochi/rochi-avatar";
+import { RochiUserAvatar } from "@/components/rochi/rochi-user-avatar";
 import {
   asQuoteDraftProposal,
   RochiQuoteDraftConfirm,
   useRochiNavigateAction,
+  useRochiOpenQuoteFromText,
 } from "@/components/rochi/rochi-tool-parts";
 import {
   ROCHI_ATTACHMENT_MAX_BYTES,
   ROCHI_ATTACHMENT_MAX_COUNT,
   ROCHI_IMAGE_MEDIA_TYPES,
-  validateRochiAttachmentParts,
-} from "@/lib/rochi/attachments";
-import { ROCHI_MAX_CHARS } from "@/lib/rochi/constants";
+  ROCHI_MAX_CHARS,
+  ROCHI_WELCOME_LINES,
+} from "@/lib/rochi/constants";
+import { validateRochiAttachmentParts } from "@/lib/rochi/attachments";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
 
 type RochiChatPanelProps = {
   open: boolean;
   onClose: () => void;
+  quoteFromTextEnabled?: boolean;
 };
 
-export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
+export function RochiChatPanel({
+  open,
+  onClose,
+  quoteFromTextEnabled = false,
+}: RochiChatPanelProps) {
   const [input, setInput] = useState("");
   const [pendingFiles, setPendingFiles] = useState<FileList | null>(null);
   const [attachError, setAttachError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const navigate = useRochiNavigateAction();
+  const openQuoteFromText = useRochiOpenQuoteFromText();
 
   const transport = useMemo(
     () =>
@@ -61,15 +71,31 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       async onToolCall({ toolCall }) {
         if (toolCall.dynamic) return;
         if (toolCall.toolName === "navigateAdmin") {
-          const section =
-            typeof toolCall.input === "object" &&
-            toolCall.input &&
-            "section" in toolCall.input
-              ? String((toolCall.input as { section: string }).section)
-              : "";
-          const result = navigate(section);
+          const inputObj =
+            typeof toolCall.input === "object" && toolCall.input
+              ? (toolCall.input as { section?: string; target?: string })
+              : {};
+          const section = String(inputObj.section ?? "");
+          const target =
+            typeof inputObj.target === "string" ? inputObj.target : undefined;
+          const result = navigate(section, target);
           addToolOutput({
             tool: "navigateAdmin",
+            toolCallId: toolCall.toolCallId,
+            output: result,
+          });
+          return;
+        }
+        if (toolCall.toolName === "openQuoteFromText") {
+          const inputObj =
+            typeof toolCall.input === "object" && toolCall.input
+              ? (toolCall.input as { text?: string })
+              : {};
+          const result = openQuoteFromText(String(inputObj.text ?? ""), {
+            enabled: quoteFromTextEnabled,
+          });
+          addToolOutput({
+            tool: "openQuoteFromText",
             toolCallId: toolCall.toolCallId,
             output: result,
           });
@@ -83,6 +109,50 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
     if (!el) return;
     el.scrollTop = el.scrollHeight;
   }, [messages, open, status]);
+
+  // Soft micro tick when assistant finishes streaming a reply (receive).
+  const prevStatusRef = useRef(status);
+  useEffect(() => {
+    const prev = prevStatusRef.current;
+    prevStatusRef.current = status;
+    if (!open) return;
+    if (prev === "streaming" && status === "ready") {
+      playUiSoftSound("micro", "close");
+    }
+  }, [status, open]);
+
+  // Close on outside click (not FAB) and Escape — same as X button (stop stream).
+  useEffect(() => {
+    if (!open) return;
+
+    const close = () => {
+      stop();
+      onClose();
+    };
+
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest(".rochi-chat-panel")) return;
+      if (target.closest(".rochi-fab")) return;
+      close();
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+    };
+
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, onClose, stop]);
+
+  // "error" must stay sendable: useChat clears the error on the next send.
+  const canSend = status === "ready" || status === "error";
 
   const avatarState: RochiAvatarState =
     status === "submitted"
@@ -100,7 +170,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
     e.preventDefault();
     const trimmed = input.trim();
     const hasFiles = Boolean(pendingFiles && pendingFiles.length > 0);
-    if ((!trimmed && !hasFiles) || status !== "ready") return;
+    if ((!trimmed && !hasFiles) || !canSend) return;
     if (trimmed.length > ROCHI_MAX_CHARS) return;
 
     setAttachError(null);
@@ -147,6 +217,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
         ? "Te adjunto foto(s) del pedido. Transcribí lo visible y armá un borrador de cotización."
         : "");
 
+    playUiSoftSound("micro", "open");
     await sendMessage(
       files && files.length > 0 ? { text, files } : { text },
     );
@@ -164,16 +235,13 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       aria-modal="false"
       aria-labelledby="rochi-chat-title"
     >
-      <header className="flex items-center gap-2 border-b border-neutral-200 px-3 py-2 dark:border-neutral-700">
-        <RochiAvatar state={avatarState} size={32} />
+      <header className="rochi-chat-header flex items-center gap-2 border-b px-3 py-2">
+        <RochiAvatar state={avatarState} size={48} />
         <div className="min-w-0 flex-1">
-          <h2
-            id="rochi-chat-title"
-            className="text-sm font-semibold text-neutral-900 dark:text-neutral-50"
-          >
+          <h2 id="rochi-chat-title" className="rochi-chat-title text-sm font-semibold">
             Rochi
           </h2>
-          <p className="text-[11px] text-neutral-500">Asistente del admin</p>
+          <p className="rochi-chat-subtitle text-[11px]">Asistente del admin</p>
         </div>
         <Button
           type="button"
@@ -191,147 +259,137 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
 
       <div
         ref={scrollerRef}
-        className="flex-1 space-y-3 overflow-y-auto px-3 py-3 text-sm"
+        className="rochi-chat-scroller flex-1 space-y-2.5 overflow-y-auto px-3 py-3 text-sm"
       >
         {messages.length === 0 ? (
-          <p className="text-neutral-500">
-            Hola — puedo llevarte a una sección, buscar clientes/productos,
-            armar un borrador desde un mensaje o foto del pedido, o responder
-            consultas de solo lectura.
-          </p>
+          <div className="rochi-chat-row rochi-chat-row--assistant">
+            <RochiAvatar state="idle" size={40} />
+            <div className="rochi-chat-bubble rochi-chat-bubble--assistant space-y-2">
+              {ROCHI_WELCOME_LINES.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </div>
+          </div>
         ) : null}
 
-        {messages.map((message) => (
-          <div
-            key={message.id}
-            className={cn(
-              "rounded-lg px-2.5 py-2",
-              message.role === "user"
-                ? "ml-6 bg-[color-mix(in_srgb,#b74723_12%,transparent)]"
-                : "mr-4 bg-neutral-100 dark:bg-neutral-800/80",
-            )}
-          >
-            <p className="mb-1 text-[10px] font-medium uppercase tracking-wide text-neutral-500">
-              {message.role === "user" ? "Vos" : "Rochi"}
-            </p>
-            {message.parts.map((part, index) => {
-              if (part.type === "text") {
-                return (
-                  <p
-                    key={`${message.id}-t-${index}`}
-                    className="whitespace-pre-wrap text-neutral-800 dark:text-neutral-100"
-                  >
-                    {part.text}
-                  </p>
-                );
-              }
+        {messages.map((message) => {
+          const isUser = message.role === "user";
+          const visibleNodes = message.parts.flatMap((part, index) => {
+            if (part.type === "text") {
+              const text = part.text.trim();
+              if (!text) return [];
+              return [
+                <p
+                  key={`${message.id}-t-${index}`}
+                  className="whitespace-pre-wrap"
+                >
+                  {part.text}
+                </p>,
+              ];
+            }
 
-              if (isFileUIPart(part) && part.mediaType.startsWith("image/")) {
-                return (
-                  // eslint-disable-next-line @next/next/no-img-element -- ephemeral data URL preview
-                  <img
-                    key={`${message.id}-f-${index}`}
-                    src={part.url}
-                    alt={part.filename || "Adjunto"}
-                    className="mt-1 max-h-36 max-w-full rounded border border-neutral-200 object-contain dark:border-neutral-600"
-                  />
-                );
-              }
+            if (isFileUIPart(part) && part.mediaType.startsWith("image/")) {
+              return [
+                // eslint-disable-next-line @next/next/no-img-element -- ephemeral data URL preview
+                <img
+                  key={`${message.id}-f-${index}`}
+                  src={part.url}
+                  alt={part.filename || "Adjunto"}
+                  className="mt-1 max-h-36 max-w-full rounded border border-neutral-200 object-contain dark:border-neutral-600"
+                />,
+              ];
+            }
 
-              if (part.type === "tool-prepareQuoteDraft") {
-                if (part.state === "output-available") {
-                  const out = part.output as { error?: string };
-                  if (out?.error) {
-                    return (
-                      <p
-                        key={part.toolCallId}
-                        className="text-xs text-red-600"
-                      >
-                        {out.error}
-                      </p>
-                    );
-                  }
-                  const draft = asQuoteDraftProposal(part.output);
-                  if (!draft) {
-                    return (
-                      <p
-                        key={part.toolCallId}
-                        className="text-xs text-neutral-500"
-                      >
-                        No se pudo armar el borrador.
-                      </p>
-                    );
-                  }
-                  return (
-                    <RochiQuoteDraftConfirm
-                      key={part.toolCallId}
-                      draft={draft}
-                    />
-                  );
-                }
-                return (
-                  <p
-                    key={part.toolCallId}
-                    className="text-xs text-neutral-500"
-                  >
-                    Preparando borrador…
-                  </p>
-                );
-              }
-
-              if (part.type.startsWith("tool-")) {
-                const label = part.type.replace(/^tool-/, "");
-                if (
-                  "state" in part &&
-                  (part.state === "input-streaming" ||
-                    part.state === "input-available")
-                ) {
-                  return (
+            // Only user-facing tool UI: quote draft confirm. All other tools
+            // (navigateAdmin, lookups, …) stay internal — never dump JSON.
+            if (part.type === "tool-prepareQuoteDraft") {
+              if (part.state === "output-available") {
+                const out = part.output as { error?: string };
+                if (out?.error) {
+                  return [
                     <p
                       key={part.toolCallId}
-                      className="text-xs text-neutral-500"
+                      className="text-xs text-red-600"
                     >
-                      {label}…
-                    </p>
-                  );
+                      {out.error}
+                    </p>,
+                  ];
                 }
-                if ("state" in part && part.state === "output-available") {
-                  return (
-                    <details
+                const draft = asQuoteDraftProposal(part.output);
+                if (!draft) {
+                  return [
+                    <p
                       key={part.toolCallId}
-                      className="mt-1 text-xs text-neutral-500"
+                      className="rochi-chat-muted text-xs"
                     >
-                      <summary>{label}</summary>
-                      <pre className="mt-1 max-h-28 overflow-auto whitespace-pre-wrap break-words">
-                        {JSON.stringify(part.output, null, 2)}
-                      </pre>
-                    </details>
-                  );
+                      No se pudo armar el borrador.
+                    </p>,
+                  ];
                 }
+                return [
+                  <RochiQuoteDraftConfirm
+                    key={part.toolCallId}
+                    draft={draft}
+                  />,
+                ];
               }
+              return [
+                <p
+                  key={part.toolCallId}
+                  className="rochi-chat-muted text-xs"
+                >
+                  Preparando borrador…
+                </p>,
+              ];
+            }
 
-              return null;
-            })}
-          </div>
-        ))}
+            return [];
+          });
+
+          // Tool-only assistant turns: no empty bubble / avatar row.
+          if (visibleNodes.length === 0) return null;
+
+          return (
+            <div
+              key={message.id}
+              className={cn(
+                "rochi-chat-row",
+                isUser ? "rochi-chat-row--user" : "rochi-chat-row--assistant",
+              )}
+            >
+              {!isUser ? <RochiAvatar state="idle" size={40} /> : null}
+              <div
+                className={cn(
+                  "rochi-chat-bubble",
+                  isUser
+                    ? "rochi-chat-bubble--user"
+                    : "rochi-chat-bubble--assistant",
+                )}
+              >
+                {visibleNodes}
+              </div>
+              {isUser ? <RochiUserAvatar size={40} /> : null}
+            </div>
+          );
+        })}
 
         {status === "submitted" ? (
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <Spinner className="h-3.5 w-3.5" />
-            Pensando…
+          <div className="rochi-chat-row rochi-chat-row--assistant">
+            <RochiAvatar state="thinking" size={40} />
+            <div className="rochi-chat-bubble rochi-chat-bubble--assistant rochi-chat-muted flex items-center gap-2 text-xs">
+              <Spinner className="h-3.5 w-3.5" />
+              Pensando…
+            </div>
           </div>
         ) : null}
         {error ? (
           <p className="text-xs text-red-600">
-            Algo falló. Probá de nuevo en un momento.
+            {rochiErrorMessage(error)}
           </p>
         ) : null}
       </div>
 
-      <form
-        className="border-t border-neutral-200 p-2 dark:border-neutral-700"
-        onSubmit={handleSubmit}
-      >
+      <form className="rochi-chat-composer border-t p-2" onSubmit={handleSubmit}>
         {pendingNames.length > 0 ? (
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-neutral-600 dark:text-neutral-300">
             {pendingNames.map((name) => (
@@ -375,7 +433,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
             variant="outline"
             size="icon-sm"
             aria-label="Adjuntar foto del pedido"
-            disabled={status !== "ready"}
+            disabled={!canSend}
             onClick={() => fileInputRef.current?.click()}
           >
             <Paperclip className="h-4 w-4" />
@@ -383,10 +441,10 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            disabled={status !== "ready"}
+            disabled={!canSend}
             placeholder="Mensaje o foto del pedido…"
             className={cn(
-              "h-9 min-w-0 flex-1 rounded-md border border-neutral-300 bg-white px-2.5 text-sm dark:border-neutral-600 dark:bg-neutral-900",
+              "rochi-chat-input h-9 min-w-0 flex-1 rounded-md border px-2.5 text-sm",
               FOCUS_BRAND_BORDER,
             )}
             maxLength={ROCHI_MAX_CHARS}
@@ -395,7 +453,7 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
             type="submit"
             size="sm"
             disabled={
-              status !== "ready" ||
+              !canSend ||
               (!input.trim() && pendingNames.length === 0)
             }
           >
@@ -405,4 +463,17 @@ export function RochiChatPanel({ open, onClose }: RochiChatPanelProps) {
       </form>
     </div>
   );
+}
+
+/** Surface the API's `{ error }` body (e.g. rate limit) instead of a generic line. */
+function rochiErrorMessage(error: Error): string {
+  try {
+    const parsed = JSON.parse(error.message) as { error?: unknown };
+    if (typeof parsed.error === "string" && parsed.error.trim()) {
+      return parsed.error;
+    }
+  } catch {
+    // Not a JSON body — fall through to the generic copy.
+  }
+  return "Algo falló. Probá de nuevo en un momento.";
 }

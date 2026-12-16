@@ -96,7 +96,7 @@ export function RemitoAdminItemRows({
   /**
    * Panel open while edit chrome live and not globally exiting. Keep-mount via
    * useExitPresence so cancel / leave edit can play late-row exit (fade +
-   * 0fr height) — same family as admin after-cutoff rows.
+   * 0fr height) — same family as quote draft row enter/exit.
    */
   const wantPanel =
     showEditChrome && !editExiting && (needsWeighPrice || editing);

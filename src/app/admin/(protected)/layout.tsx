@@ -5,7 +5,6 @@ import { AdminPageSafe } from "@/components/admin/admin-page-safe";
 import { AdminPushSafe } from "@/components/admin/admin-push-safe";
 import { AdminDraftModalsHost } from "@/components/admin/admin-draft-modals-host";
 import { AdminShellGate } from "@/components/admin/admin-shell-gate";
-import { getOrderCutoffHourAr } from "@/lib/business-settings";
 import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
 import { isRochiEnabled } from "@/lib/rochi/flag";
 import { RochiAssistantHost } from "@/components/rochi/rochi-assistant-host";
@@ -18,7 +17,6 @@ export default async function AdminLayout({
 }) {
   const session = await requireStaffSession();
   const permissions = (session.user.permissions ?? []) as StaffPermission[];
-  const orderCutoffHourAr = await getOrderCutoffHourAr();
   const quoteFromTextEnabled = isQuoteFromTextEnabled();
   const rochiEnabled = isRochiEnabled();
 
@@ -29,7 +27,6 @@ export default async function AdminLayout({
       {/* Outside AdminPageSafe / RouteViewEnter — open modal cards survive nav. */}
       <AdminDraftModalsHost
         permissions={permissions}
-        orderCutoffHourAr={orderCutoffHourAr}
         quoteFromTextEnabled={quoteFromTextEnabled}
       />
       <AdminShellGate
@@ -44,7 +41,10 @@ export default async function AdminLayout({
       >
         <AdminPageSafe>{children}</AdminPageSafe>
       </AdminShellGate>
-      <RochiAssistantHost enabled={rochiEnabled} />
+      <RochiAssistantHost
+        enabled={rochiEnabled}
+        quoteFromTextEnabled={quoteFromTextEnabled}
+      />
     </>
   );
 }

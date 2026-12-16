@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, type RefObject } from "react";
 
 /**
- * Deliberately slower than `.quote-draft-row-*` / `.admin-late-row-*` (200ms,
+ * Deliberately slower than `.quote-draft-row-*` (200ms,
  * globals.css): those are small per-row enter/exit effects, while this eases
  * the whole table shell's height/columns. Bumped 320 → 480ms + a steeper
  * ease-out after user testing showed shrink (fewer rows while typing a

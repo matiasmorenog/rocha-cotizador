@@ -18,3 +18,15 @@ export {
   ROCHI_ATTACHMENT_MAX_COUNT,
   ROCHI_IMAGE_MEDIA_TYPES,
 } from "@/lib/rochi/attachments";
+
+/**
+ * Empty-state welcome (UI only). Keep in sync with tools on this tip:
+ * navigate+highlight, text-to-quote, photo orders, search, alternatives,
+ * queryAppData. Price RAG still separate (#185).
+ */
+export const ROCHI_WELCOME_LINES = [
+  "¡Hola! Soy Rochi.",
+  "Pedime que te lleve a una sección del admin (clientes, productos, stock, cotizaciones, listas, config…) y te señalo el control: filtros, búsqueda, Excel, métricas, alta…",
+  "Si me pegás un pedido o una foto, te armo la cotización (y te sugiero alternativas si algún ítem no matchea). También busco clientes o productos, y te cuento cosas de cotizaciones: cuántas hay, la última de un cliente o una por número.",
+  "¿En qué te ayudo?",
+] as const;

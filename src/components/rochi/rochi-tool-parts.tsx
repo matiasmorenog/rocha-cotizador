@@ -10,6 +10,7 @@ import type {
   QuoteFromTextUnmatched,
 } from "@/lib/quote-from-text/schema";
 import { applyRochiQuoteDraftProposal } from "@/lib/rochi/apply-quote-client";
+import { scheduleRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { mapRochiNavigate } from "@/lib/rochi/navigate";
 import type { RochiQuoteDraftProposal } from "@/lib/rochi/prepare-quote-draft";
 import { useRouteLoading } from "@/lib/route-loading-context";
@@ -44,9 +45,7 @@ export function RochiQuoteDraftConfirm({
   ) {
     const unitPrice =
       draft.lines.find((l) => l.productId === suggestion.productId)
-        ?.unitPrice ??
-      // Prefer base-ish price already on other matched lines; else 0 → client reprice.
-      0;
+        ?.unitPrice ?? 0;
     const line = matchedLineFromSuggestion({
       unmatched: unmatchedItem,
       suggestion,
@@ -83,23 +82,35 @@ export function RochiQuoteDraftConfirm({
   }
 
   return (
-    <div className="mt-2 rounded-md border border-dashed border-[#b74723]/40 bg-neutral-50/80 p-3 text-xs dark:bg-neutral-900/40">
-      <p className="mb-1 font-medium text-neutral-800 dark:text-neutral-100">
+    <div className="rochi-quote-draft-card mt-2.5 rounded-lg border border-[color-mix(in_srgb,var(--brand-latte)_40%,transparent)] bg-[color-mix(in_srgb,var(--brand-latte)_14%,#fffaf6)] px-3.5 py-3 text-xs dark:border-[color-mix(in_srgb,var(--brand-latte)_28%,#374955)] dark:bg-[color-mix(in_srgb,var(--brand-latte)_12%,#2a3942)]">
+      <p className="text-[13px] font-semibold leading-snug text-neutral-900 dark:text-neutral-50">
         Borrador de cotización
       </p>
-      {workingDraft.customer ? (
-        <p className="text-neutral-600 dark:text-neutral-300">
-          Cliente: {workingDraft.customer.code} · {workingDraft.customer.name}
+      <div className="mt-2 space-y-1 leading-relaxed text-neutral-600 dark:text-neutral-300">
+        {workingDraft.customer ? (
+          <p>
+            <span className="text-neutral-500 dark:text-neutral-400">
+              Cliente
+            </span>
+            <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
+              ·
+            </span>
+            {workingDraft.customer.code} {workingDraft.customer.name}
+          </p>
+        ) : (
+          <p className="text-amber-800 dark:text-amber-200">
+            Sin cliente claro — vas a tener que elegir o crear uno.
+          </p>
+        )}
+        <p>
+          <span className="text-neutral-500 dark:text-neutral-400">Ítems</span>
+          <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
+            ·
+          </span>
+          {lines.length}
+          {unmatched.length > 0 ? ` · sin match: ${unmatched.length}` : ""}
         </p>
-      ) : (
-        <p className="text-amber-700 dark:text-amber-300">
-          Sin cliente claro — vas a tener que elegir o crear uno.
-        </p>
-      )}
-      <p className="text-neutral-600 dark:text-neutral-300">
-        Ítems: {lines.length}
-        {unmatched.length > 0 ? ` · sin match: ${unmatched.length}` : ""}
-      </p>
+      </div>
       {unmatched.length > 0 ? (
         <ul className="mt-2 space-y-2 text-neutral-700 dark:text-neutral-200">
           {unmatched.map((u, i) => (
@@ -130,11 +141,12 @@ export function RochiQuoteDraftConfirm({
           ))}
         </ul>
       ) : null}
-      {error ? <p className="mt-1 text-red-600">{error}</p> : null}
-      <div className="mt-2 flex gap-2">
+      {error ? <p className="mt-2 text-red-600">{error}</p> : null}
+      <div className="mt-3 flex flex-row flex-nowrap items-center gap-2">
         <Button
           type="button"
           size="sm"
+          className="shrink-0 whitespace-nowrap"
           disabled={busy}
           onClick={async () => {
             setBusy(true);
@@ -148,16 +160,17 @@ export function RochiQuoteDraftConfirm({
             setDone(true);
           }}
         >
-          Precargar formulario
+          Cotizar
         </Button>
         <Button
           type="button"
           size="sm"
           variant="outline"
+          className="shrink-0 whitespace-nowrap"
           disabled={busy}
           onClick={() => setDenied(true)}
         >
-          Cancelar
+          Descartar
         </Button>
       </div>
     </div>
@@ -169,8 +182,8 @@ export function useRochiNavigateAction() {
   const { startLoading } = useRouteLoading();
   const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
 
-  return (section: string) => {
-    const mapped = mapRochiNavigate(section);
+  return (section: string, target?: string | null) => {
+    const mapped = mapRochiNavigate(section, target);
     if ("error" in mapped) {
       return { ok: false as const, error: mapped.error };
     }
@@ -183,11 +196,61 @@ export function useRochiNavigateAction() {
         startLoading(mapped.href);
         router.push(mapped.href);
       }
+      scheduleRochiHighlight(mapped.highlightTarget);
       return { ok: true as const, ...mapped };
     }
-    startLoading(mapped.href);
-    router.push(mapped.href);
+
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== mapped.href) {
+      startLoading(mapped.href);
+      router.push(mapped.href);
+    }
+    scheduleRochiHighlight(mapped.highlightTarget);
     return { ok: true as const, ...mapped };
+  };
+}
+
+/** Open Nueva cotización + inject text into Pegar mensaje (existing from-text panel). */
+export function useRochiOpenQuoteFromText() {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+  const patchAdminNewQuote = useModalDraftStore((s) => s.patchAdminNewQuote);
+
+  return (text: string, opts?: { enabled?: boolean }) => {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return { ok: false as const, error: "Falta el texto del pedido" };
+    }
+    if (opts?.enabled === false) {
+      return {
+        ok: false as const,
+        error:
+          "Pegar mensaje (QUOTE_FROM_TEXT) está apagado. Usá prepareQuoteDraft con el mismo texto, o pedile a un admin que active QUOTE_FROM_TEXT_ENABLED.",
+        fallback: "prepareQuoteDraft" as const,
+      };
+    }
+
+    const token =
+      useModalDraftStore.getState().adminNewQuote.quoteFromTextPrefillToken + 1;
+    patchAdminNewQuote({
+      open: true,
+      sessionActive: true,
+      quoteFromTextPrefill: trimmed,
+      quoteFromTextPrefillToken: token,
+    });
+
+    const href = "/admin/cotizaciones";
+    if (!window.location.pathname.startsWith("/admin/cotizaciones")) {
+      startLoading(href);
+      router.push(href);
+    }
+    scheduleRochiHighlight("quote-from-text");
+    return {
+      ok: true as const,
+      href,
+      highlightTarget: "quote-from-text" as const,
+      openNewQuoteModal: true as const,
+    };
   };
 }
 
