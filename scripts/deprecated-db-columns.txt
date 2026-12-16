@@ -2,4 +2,3 @@
 # still read. The pre-deploy gate tolerates them; post-deploy-contract.sh drops
 # them once the new build is live. One `Table.column` per line.
 # Remove an entry once it is gone from Neon main and development.
-BusinessSettings.orderCutoffHourAr
