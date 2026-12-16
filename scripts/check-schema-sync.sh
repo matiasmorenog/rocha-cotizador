@@ -30,6 +30,28 @@ if [[ "$host" == *"ep-noisy-darkness"* ]]; then
   echo "warn: production gate must use Neon *main* (ep-cool-mud…)." >&2
 fi
 
+DEPRECATED_LIST="$ROOT/scripts/deprecated-db-columns.txt"
+
+# True when every statement in the diff is `ALTER TABLE "T" DROP COLUMN "C";`
+# for a Table.Column listed in scripts/deprecated-db-columns.txt.
+only_allowlisted_drops() {
+  local sql="$1" line table column found=0
+  [[ -f "$DEPRECATED_LIST" ]] || return 1
+  while IFS= read -r line; do
+    [[ -z "${line// }" || "$line" == --* ]] && continue
+    # Prisma CLI info lines share the output with the SQL.
+    [[ "$line" == "Loaded Prisma config"* || "$line" == "Prisma config detected"* ]] && continue
+    if [[ "$line" =~ ^ALTER\ TABLE\ \"([A-Za-z0-9_]+)\"\ DROP\ COLUMN\ \"([A-Za-z0-9_]+)\"\;$ ]]; then
+      table="${BASH_REMATCH[1]}"; column="${BASH_REMATCH[2]}"
+      grep -qxF "${table}.${column}" "$DEPRECATED_LIST" || return 1
+      found=1
+    else
+      return 1
+    fi
+  done <"$sql"
+  [[ "$found" == 1 ]]
+}
+
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 
@@ -48,6 +70,14 @@ case "$code" in
     exit 0
     ;;
   2)
+    # Expand/contract: a column removed from the schema but still read by the
+    # build currently live can stay in the DB until post-deploy-contract.sh drops
+    # it. Tolerate drift made ONLY of drops of allowlisted columns, unless strict.
+    if [[ "${SCHEMA_SYNC_STRICT:-0}" != "1" ]] && only_allowlisted_drops "$tmp"; then
+      echo "OK (pending contract): only deprecated columns left to drop after deploy:"
+      grep -E '^ALTER TABLE' "$tmp" | sed 's/^/  /'
+      exit 0
+    fi
     echo "FAIL: schema drift — database is behind (or ahead of) prisma/schema.prisma" >&2
     echo "---- SQL that would bring DB → schema ----" >&2
     cat "$tmp" >&2
