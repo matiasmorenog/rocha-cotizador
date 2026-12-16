@@ -48,6 +48,8 @@ DATABASE_URL="postgresql://…@ep-cool-mud-….us-west-2.aws.neon.tech/neondb?ss
 DATABASE_URL="…" npm run db:check-sync
 ```
 
+**Quitar una columna (expand/contract).** Si el release **borra** una columna que el build actual de prod todavía lee, no hagas `db push` antes del deploy (prod se rompe mientras sale el build nuevo). En cambio: sacala de `prisma/schema.prisma` y agregá `Tabla.columna` a `scripts/deprecated-db-columns.txt`. El gate pre-deploy la tolera ("OK (pending contract)") y el paso **Post-deploy schema contract** de `deploy.yml` la dropea (`scripts/post-deploy-contract.sh`, `IF EXISTS`) cuando el build nuevo ya está live, y re-chequea en modo estricto. En Neon **development** dropeala con `npx prisma db push --accept-data-loss` (local). Sacá la línea del `.txt` cuando ya no exista en ninguna base.
+
 Outage histórico: código en prod pedía `User.inAppNotificationsEnabled` / tablas nuevas; Neon `main` sin la columna → Auth Configuration → login admin fallaba como “password incorrecta”. Gates: pre-deploy `scripts/check-schema-sync.sh` + `GET /api/health` (ver [`docs/ci.md`](docs/ci.md)).
 
 Hosts (password en dashboard / `vercel env`; no commitear):

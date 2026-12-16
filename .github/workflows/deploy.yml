@@ -104,6 +104,20 @@ jobs:
           chmod +x scripts/post-deploy-smoke.sh
           npm run ci:post-deploy-smoke
 
+      # Expand/contract: drop columns in scripts/deprecated-db-columns.txt now that
+      # the new build (which no longer reads them) is live, then gate strictly.
+      - name: Post-deploy schema contract
+        env:
+          DATABASE_URL_PRODUCTION: ${{ secrets.DATABASE_URL_PRODUCTION }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${DATABASE_URL_PRODUCTION:-}" ]]; then
+            export DATABASE_URL="$DATABASE_URL_PRODUCTION"
+          else
+            export DATABASE_URL="$(node scripts/read-vercel-database-url.js .vercel/.env.production.local)"
+          fi
+          bash scripts/post-deploy-contract.sh
+
       # Bust CDN + Data Cache + Image Optimization after every prod deploy.
       - name: Post-deploy cache revalidate
         env:

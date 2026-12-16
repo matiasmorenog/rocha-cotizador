@@ -233,9 +233,6 @@ model BusinessSettings {
   id                  Int      @id @default(1)
   /// Digits for wa.me (e.g. 5491166904442). Display forms are normalized on save.
   whatsappNotifyPhone String   @default("5491166904442")
-  /// DEPRECATED — unused since #186. Kept so the release can ship without dropping
-  /// a column the previous prod build still reads. Remove (and drop) next release.
-  orderCutoffHourAr   Int      @default(16)
   updatedAt           DateTime @updatedAt
 }
 
