@@ -3,18 +3,26 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { formatPrice, formatQty } from "@/lib/utils";
 import { matchedLineFromSuggestion } from "@/lib/quote-from-text/catalog-match";
 import type {
   QuoteFromTextMatchedLine,
   QuoteFromTextSuggestion,
   QuoteFromTextUnmatched,
 } from "@/lib/quote-from-text/schema";
-import { applyRochiQuoteDraftProposal } from "@/lib/rochi/apply-quote-client";
+import {
+  applyRochiCustomerQuoteDraft,
+  applyRochiQuoteDraftProposal,
+} from "@/lib/rochi/apply-quote-client";
+import { mapRochiCustomerNavigate } from "@/lib/rochi/customer-navigate";
 import { scheduleRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { mapRochiNavigate } from "@/lib/rochi/navigate";
 import type { RochiQuoteDraftProposal } from "@/lib/rochi/prepare-quote-draft";
 import { useRouteLoading } from "@/lib/route-loading-context";
 import { useModalDraftStore } from "@/stores/modal-draft-store";
+import type { CustomerModuleSession } from "@/types/auth";
+
+export type RochiVariant = "admin" | "customer";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null;
@@ -22,9 +30,14 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 export function RochiQuoteDraftConfirm({
   draft,
+  variant = "admin",
 }: {
   draft: RochiQuoteDraftProposal;
+  variant?: RochiVariant;
 }) {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+  const isCustomer = variant === "customer";
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [denied, setDenied] = useState(false);
@@ -76,7 +89,9 @@ export function RochiQuoteDraftConfirm({
   if (done) {
     return (
       <p className="mt-2 text-xs text-[var(--brand-primary)]">
-        Formulario de nueva cotización precargado — revisá y guardá vos.
+        {isCustomer
+          ? "Te lo cargué en Cotizar — revisalo y envialo vos."
+          : "Formulario de nueva cotización precargado — revisá y guardá vos."}
       </p>
     );
   }
@@ -87,7 +102,7 @@ export function RochiQuoteDraftConfirm({
         Borrador de cotización
       </p>
       <div className="mt-2 space-y-1 leading-relaxed text-neutral-600 dark:text-neutral-300">
-        {workingDraft.customer ? (
+        {isCustomer ? null : workingDraft.customer ? (
           <p>
             <span className="text-neutral-500 dark:text-neutral-400">
               Cliente
@@ -102,15 +117,13 @@ export function RochiQuoteDraftConfirm({
             Sin cliente claro — vas a tener que elegir o crear uno.
           </p>
         )}
-        <p>
-          <span className="text-neutral-500 dark:text-neutral-400">Ítems</span>
-          <span className="mx-1.5 text-neutral-300 dark:text-neutral-600">
-            ·
-          </span>
-          {lines.length}
-          {unmatched.length > 0 ? ` · sin match: ${unmatched.length}` : ""}
-        </p>
       </div>
+      <RochiDraftLines lines={lines} showPrices={isCustomer} />
+      {unmatched.length > 0 ? (
+        <p className="mt-2 text-neutral-600 dark:text-neutral-300">
+          Sin match: {unmatched.length}
+        </p>
+      ) : null}
       {unmatched.length > 0 ? (
         <ul className="mt-2 space-y-2 text-neutral-700 dark:text-neutral-200">
           {unmatched.map((u, i) => (
@@ -151,8 +164,15 @@ export function RochiQuoteDraftConfirm({
           onClick={async () => {
             setBusy(true);
             setError(null);
-            const res = await applyRochiQuoteDraftProposal(workingDraft);
+            const res = isCustomer
+              ? await applyRochiCustomerQuoteDraft(workingDraft)
+              : await applyRochiQuoteDraftProposal(workingDraft);
             setBusy(false);
+            const loaded = res.ok || ("loaded" in res && res.loaded === true);
+            if (isCustomer && loaded && window.location.pathname !== "/cotizar") {
+              startLoading("/cotizar");
+              router.push("/cotizar");
+            }
             if (!res.ok) {
               setError(res.error);
               return;
@@ -160,7 +180,7 @@ export function RochiQuoteDraftConfirm({
             setDone(true);
           }}
         >
-          Cotizar
+          {isCustomer ? "Cargar en Cotizar" : "Cotizar"}
         </Button>
         <Button
           type="button"
@@ -173,6 +193,71 @@ export function RochiQuoteDraftConfirm({
           Descartar
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** "kg" for weighable products ordered by weight; units otherwise. */
+function draftLineUnit(line: QuoteFromTextMatchedLine): string {
+  return line.allowsUnitOrder && !line.orderByUnit ? "kg" : "u.";
+}
+
+/**
+ * What the draft will load. Prices only on the customer side: there they are
+ * the customer's own list; admin drafts may not have a customer yet.
+ */
+function RochiDraftLines({
+  lines,
+  showPrices,
+}: {
+  lines: readonly QuoteFromTextMatchedLine[];
+  showPrices: boolean;
+}) {
+  if (lines.length === 0) {
+    return (
+      <p className="mt-2 text-neutral-600 dark:text-neutral-300">
+        No encontré productos del catálogo en el pedido.
+      </p>
+    );
+  }
+
+  // Unit-count lines of weighable products are priced after weighing.
+  const priced = lines.filter((l) => !l.orderByUnit && l.unitPrice > 0);
+  const total = priced.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
+  const partial = priced.length < lines.length;
+
+  return (
+    <div className="mt-2">
+      <ul className="divide-y divide-[color-mix(in_srgb,var(--brand-latte)_30%,transparent)] text-[13px] text-neutral-800 dark:text-neutral-100">
+        {lines.map((line) => (
+          <li
+            key={`${line.productId}:${line.orderByUnit ? "u" : "k"}`}
+            className="flex items-baseline justify-between gap-3 py-1.5"
+          >
+            <span className="min-w-0">
+              <span className="font-medium tabular-nums">
+                {formatQty(line.qty)} {draftLineUnit(line)}
+              </span>{" "}
+              {line.name}
+            </span>
+            {showPrices ? (
+              <span className="shrink-0 tabular-nums text-neutral-600 dark:text-neutral-300">
+                {line.orderByUnit
+                  ? "a pesar"
+                  : line.unitPrice > 0
+                    ? formatPrice(line.unitPrice * line.qty)
+                    : "—"}
+              </span>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {showPrices && priced.length > 0 ? (
+        <p className="mt-1.5 flex items-baseline justify-between gap-3 border-t border-[color-mix(in_srgb,var(--brand-latte)_40%,transparent)] pt-1.5 text-[13px] font-semibold text-neutral-900 dark:text-neutral-50">
+          <span>{partial ? "Total estimado (sin ítems a pesar)" : "Total estimado"}</span>
+          <span className="tabular-nums">{formatPrice(total)}</span>
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -206,6 +291,27 @@ export function useRochiNavigateAction() {
       router.push(mapped.href);
     }
     scheduleRochiHighlight(mapped.highlightTarget);
+    return { ok: true as const, ...mapped };
+  };
+}
+
+/** Customer side: only customer routes, stock gated by the account's modules. */
+export function useRochiCustomerNavigateAction(
+  modules: readonly CustomerModuleSession[],
+) {
+  const router = useRouter();
+  const { startLoading } = useRouteLoading();
+
+  return (section: string) => {
+    const mapped = mapRochiCustomerNavigate(section, modules);
+    if ("error" in mapped) {
+      return { ok: false as const, error: mapped.error };
+    }
+    const current = `${window.location.pathname}${window.location.search}`;
+    if (current !== mapped.href) {
+      startLoading(mapped.href);
+      router.push(mapped.href);
+    }
     return { ok: true as const, ...mapped };
   };
 }

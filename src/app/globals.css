@@ -2365,7 +2365,9 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 .rochi-chat-title {
   color: #171717;
 }
-.rochi-chat-subtitle,
+.rochi-chat-subtitle {
+  color: #595959;
+}
 .rochi-chat-muted {
   color: #737373;
 }
@@ -2450,6 +2452,33 @@ html[data-admin-theme="dark"] .admin-edit-hover:hover {
 }
 .rochi-chat-input:disabled {
   opacity: 0.6;
+}
+
+/*
+  Phones: 16px input (iOS Safari zooms inputs under 16px on focus), 44px tap
+  targets, and the open panel takes the FAB's spot — the FAB is hidden while
+  the chat is open (header X closes it).
+*/
+@media (max-width: 640px) {
+  .rochi-fab[aria-expanded="true"] {
+    display: none;
+  }
+  .rochi-chat-panel {
+    right: 0.75rem;
+    bottom: calc(0.75rem + var(--rochi-stack-clearance, 0px));
+    width: calc(100vw - 1.5rem);
+    height: min(36rem, calc(100dvh - 5.5rem));
+  }
+  .rochi-chat-input {
+    font-size: 16px;
+    height: 2.75rem;
+  }
+  .rochi-chat-header button,
+  .rochi-chat-composer button,
+  .rochi-quote-draft-card button {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
 }
 
 /* Deep-target emphasize (password form, etc.) */

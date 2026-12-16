@@ -5,13 +5,17 @@ import { usePathname } from "next/navigation";
 import { RochiChatPanel } from "@/components/rochi/rochi-chat-panel";
 import { RochiFab } from "@/components/rochi/rochi-fab";
 import { useRochiStackClearance } from "@/components/rochi/use-rochi-stack-clearance";
+import type { RochiVariant } from "@/components/rochi/rochi-tool-parts";
 import { flushPendingRochiHighlight } from "@/lib/rochi/emphasize-target";
 import { playUiSoftSound } from "@/lib/ui-soft-sound";
+import type { CustomerModuleSession } from "@/types/auth";
 
 type RochiAssistantHostProps = {
   enabled: boolean;
   /** When false, openQuoteFromText tool returns a clear error. */
   quoteFromTextEnabled?: boolean;
+  variant?: RochiVariant;
+  customerModules?: readonly CustomerModuleSession[];
 };
 
 function setRochiOpen(
@@ -26,10 +30,12 @@ function setRochiOpen(
   });
 }
 
-/** Floating Rochi FAB + chat — admin protected layout only. */
+/** Floating Rochi FAB + chat — admin layout, or root layout for customers. */
 export function RochiAssistantHost({
   enabled,
   quoteFromTextEnabled = false,
+  variant = "admin",
+  customerModules,
 }: RochiAssistantHostProps) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -52,6 +58,8 @@ export function RochiAssistantHost({
         open={open}
         onClose={() => setRochiOpen(setOpen, false)}
         quoteFromTextEnabled={quoteFromTextEnabled}
+        variant={variant}
+        customerModules={customerModules}
       />
       <RochiFab
         open={open}

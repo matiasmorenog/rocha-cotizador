@@ -22,13 +22,16 @@ import { RochiUserAvatar } from "@/components/rochi/rochi-user-avatar";
 import {
   asQuoteDraftProposal,
   RochiQuoteDraftConfirm,
+  useRochiCustomerNavigateAction,
   useRochiNavigateAction,
+  type RochiVariant,
   useRochiOpenQuoteFromText,
 } from "@/components/rochi/rochi-tool-parts";
 import {
   ROCHI_ATTACHMENT_MAX_BYTES,
   ROCHI_ATTACHMENT_MAX_COUNT,
   ROCHI_IMAGE_MEDIA_TYPES,
+  ROCHI_CUSTOMER_WELCOME_LINES,
   ROCHI_MAX_CHARS,
   ROCHI_WELCOME_LINES,
 } from "@/lib/rochi/constants";
@@ -37,18 +40,27 @@ import { splitRochiBold } from "@/lib/rochi/inline-bold";
 import { FOCUS_BRAND_BORDER } from "@/lib/focus-styles";
 import { playUiSoftSound } from "@/lib/ui-soft-sound";
 import { cn } from "@/lib/utils";
+import type { CustomerModuleSession } from "@/types/auth";
+
+const NO_MODULES: readonly CustomerModuleSession[] = [];
 
 type RochiChatPanelProps = {
   open: boolean;
   onClose: () => void;
   quoteFromTextEnabled?: boolean;
+  /** "customer" talks to the session-scoped customer API and customer routes only. */
+  variant?: RochiVariant;
+  customerModules?: readonly CustomerModuleSession[];
 };
 
 export function RochiChatPanel({
   open,
   onClose,
   quoteFromTextEnabled = false,
+  variant = "admin",
+  customerModules = NO_MODULES,
 }: RochiChatPanelProps) {
+  const isCustomer = variant === "customer";
   const [input, setInput] = useState("");
   const [pendingFiles, setPendingFiles] = useState<FileList | null>(null);
   const [attachError, setAttachError] = useState<string | null>(null);
@@ -56,13 +68,14 @@ export function RochiChatPanel({
   const scrollerRef = useRef<HTMLDivElement>(null);
   const navigate = useRochiNavigateAction();
   const openQuoteFromText = useRochiOpenQuoteFromText();
+  const navigateCustomer = useRochiCustomerNavigateAction(customerModules);
 
   const transport = useMemo(
     () =>
       new DefaultChatTransport({
-        api: "/api/admin/rochi/chat",
+        api: isCustomer ? "/api/customer/rochi/chat" : "/api/admin/rochi/chat",
       }),
-    [],
+    [isCustomer],
   );
 
   const { messages, sendMessage, status, error, addToolOutput, stop } =
@@ -71,6 +84,20 @@ export function RochiChatPanel({
       sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithToolCalls,
       async onToolCall({ toolCall }) {
         if (toolCall.dynamic) return;
+        if (isCustomer) {
+          // Customer API only exposes navigateCustomer as a client tool.
+          if (toolCall.toolName !== "navigateCustomer") return;
+          const inputObj =
+            typeof toolCall.input === "object" && toolCall.input
+              ? (toolCall.input as { section?: string })
+              : {};
+          addToolOutput({
+            tool: "navigateCustomer",
+            toolCallId: toolCall.toolCallId,
+            output: navigateCustomer(String(inputObj.section ?? "")),
+          });
+          return;
+        }
         if (toolCall.toolName === "navigateAdmin") {
           const inputObj =
             typeof toolCall.input === "object" && toolCall.input
@@ -242,7 +269,9 @@ export function RochiChatPanel({
           <h2 id="rochi-chat-title" className="rochi-chat-title text-sm font-semibold">
             Rochi
           </h2>
-          <p className="rochi-chat-subtitle text-[11px]">Asistente del admin</p>
+          <p className="rochi-chat-subtitle text-xs">
+            {isCustomer ? "Tu asistente" : "Asistente del admin"}
+          </p>
         </div>
         <Button
           type="button"
@@ -266,7 +295,10 @@ export function RochiChatPanel({
           <div className="rochi-chat-row rochi-chat-row--assistant">
             <RochiAvatar state="idle" size={40} />
             <div className="rochi-chat-bubble rochi-chat-bubble--assistant space-y-2">
-              {ROCHI_WELCOME_LINES.map((line) => (
+              {(isCustomer
+                ? ROCHI_CUSTOMER_WELCOME_LINES
+                : ROCHI_WELCOME_LINES
+              ).map((line) => (
                 <p key={line}>{line}</p>
               ))}
             </div>
@@ -341,6 +373,7 @@ export function RochiChatPanel({
                   <RochiQuoteDraftConfirm
                     key={part.toolCallId}
                     draft={draft}
+                    variant={variant}
                   />,
                 ];
               }
