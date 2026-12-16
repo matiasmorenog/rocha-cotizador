@@ -176,19 +176,23 @@ export function CustomersAdminPanel({
     ? customers.find((c) => c.id === editingId)
     : undefined;
   const showEditForm = Boolean(editing);
-  const { present, exiting, animKey } = useExitPresence(showEditForm, 250);
+  const { present, exiting, animKey } = useExitPresence(showEditForm, 250, {
+    sound: "form",
+  });
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar código o nombre…"
-          aria-label="Buscar clientes"
-          className="min-w-0 flex-1"
-        />
-        <div className="flex shrink-0 items-center gap-2">
+    <div className="flex flex-col">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+        <div data-rochi-target="customers-search" className="min-w-0 flex-1">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar código o nombre…"
+            aria-label="Buscar clientes"
+            className="w-full"
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
           <TableColumnPicker
             columns={toggleableColumns}
             isVisible={isVisible}
@@ -196,19 +200,24 @@ export function CustomersAdminPanel({
             onShowAll={showAllColumns}
             hiddenCount={hiddenCount}
           />
-          <AdminDraftTrigger
-            onClick={toggleCreating}
-            pending={createDraft.pending}
-            itemCount={createDraft.itemCount}
-            idleLabel="Nuevo cliente"
-            pendingLabel="Continuar cliente"
-            icon={UserPlus}
-          />
+          <span data-rochi-target="customers-create" className="inline-flex">
+            <AdminDraftTrigger
+              onClick={toggleCreating}
+              pending={createDraft.pending}
+              itemCount={createDraft.itemCount}
+              idleLabel="Nuevo cliente"
+              pendingLabel="Continuar cliente"
+              icon={UserPlus}
+            />
+          </span>
         </div>
       </div>
 
       <div
-        className="grid transition-[grid-template-rows] duration-[250ms] ease-in"
+        className={cn(
+          "grid transition-[grid-template-rows] duration-[250ms] ease-in",
+          present ? "mt-3" : "mt-0",
+        )}
         style={{ gridTemplateRows: present && !exiting ? "1fr" : "0fr" }}
       >
         <div className="min-h-0 overflow-hidden">
@@ -241,7 +250,7 @@ export function CustomersAdminPanel({
         </div>
       </div>
 
-      <div ref={tableHeightLockRef}>
+      <div ref={tableHeightLockRef} className="mt-3">
         <DataTableScroll className="data-table-rows-2l">
           <table ref={tableRef} className="w-full text-sm">
             <thead className="bg-neutral-50 text-left text-neutral-600">

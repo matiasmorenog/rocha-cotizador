@@ -61,10 +61,10 @@ type PriceListOption = {
  */
 export function AdminDraftModalsHost({
   permissions,
-  orderCutoffHourAr,
+  quoteFromTextEnabled = false,
 }: {
   permissions: readonly StaffPermission[];
-  orderCutoffHourAr: number;
+  quoteFromTextEnabled?: boolean;
 }) {
   const pathname = usePathname();
   const canStock = staffHasPermission(permissions, "stockReports");
@@ -135,7 +135,7 @@ export function AdminDraftModalsHost({
     <>
       {canQuotes ? (
         <AdminNewQuoteModal
-          orderCutoffHourAr={orderCutoffHourAr}
+          quoteFromTextEnabled={quoteFromTextEnabled}
           suppressShell={onDeepLinkNueva}
         />
       ) : null}

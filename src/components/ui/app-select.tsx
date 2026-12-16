@@ -122,7 +122,9 @@ export function AppSelect<T extends string = string>({
   const listShellRef = useRef<HTMLDivElement>(null);
   const listId = useId();
   const isClient = useIsClient();
-  const { present, exiting, animKey } = useExitPresence(open);
+  const { present, exiting, animKey } = useExitPresence(open, undefined, {
+    sound: "micro",
+  });
   const floatingStyle = useAnchoredFloatingStyle(anchorRef, present);
   const listResizeKey = useMemo(
     () =>

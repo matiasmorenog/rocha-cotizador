@@ -82,6 +82,7 @@ export function PlatformPaymentsPanel({
   const { present, exiting, animKey } = useExitPresence(
     creating,
     PAYMENT_FORM_EXIT_MS,
+    { sound: "form" },
   );
 
   const sortedPayments = useMemo(
@@ -100,15 +101,17 @@ export function PlatformPaymentsPanel({
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-neutral-600">
           Mes calendario (Argentina).
         </p>
         {canRegister ? (
-          <Button type="button" onClick={() => setCreating(true)}>
-            Registrar pago
-          </Button>
+          <span data-rochi-target="platform-payment" className="inline-flex">
+            <Button type="button" onClick={() => setCreating(true)}>
+              Registrar pago
+            </Button>
+          </span>
         ) : null}
       </div>
 

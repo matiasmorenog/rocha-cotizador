@@ -48,6 +48,8 @@ DATABASE_URL="postgresql://…@ep-cool-mud-….us-west-2.aws.neon.tech/neondb?ss
 DATABASE_URL="…" npm run db:check-sync
 ```
 
+**Quitar una columna (expand/contract).** Si el release **borra** una columna que el build actual de prod todavía lee, no hagas `db push` antes del deploy (prod se rompe mientras sale el build nuevo). En cambio: sacala de `prisma/schema.prisma` y agregá `Tabla.columna` a `scripts/deprecated-db-columns.txt`. El gate pre-deploy la tolera ("OK (pending contract)") y el paso **Post-deploy schema contract** de `deploy.yml` la dropea (`scripts/post-deploy-contract.sh`, `IF EXISTS`) cuando el build nuevo ya está live, y re-chequea en modo estricto. En Neon **development** dropeala con `npx prisma db push --accept-data-loss` (local). Sacá la línea del `.txt` cuando ya no exista en ninguna base.
+
 Outage histórico: código en prod pedía `User.inAppNotificationsEnabled` / tablas nuevas; Neon `main` sin la columna → Auth Configuration → login admin fallaba como “password incorrecta”. Gates: pre-deploy `scripts/check-schema-sync.sh` + `GET /api/health` (ver [`docs/ci.md`](docs/ci.md)).
 
 Hosts (password en dashboard / `vercel env`; no commitear):
@@ -68,13 +70,21 @@ DATABASE_URL=postgresql://...-pooler...?sslmode=require&pgbouncer=true&connectio
 AUTH_SECRET=                    # openssl rand -base64 32
 AUTH_URL=https://rocha-cotizador.vercel.app
 
+# WebAuthn / admin passkeys — RP ID + origin from AUTH_URL by default.
+# Prod and demo are SEPARATE RPs (credentials do not transfer).
+# Optional overrides if AUTH_URL ≠ browser origin:
+# WEBAUTHN_RP_ID=rocha-cotizador.vercel.app
+# WEBAUTHN_ORIGIN=https://rocha-cotizador.vercel.app
+# Demo project: AUTH_URL=https://rocha-cotizador-dev.vercel.app
+#   (RP ID becomes rocha-cotizador-dev.vercel.app)
+
 # Web Push (admin notificaciones de cotización nueva) — mismas keys en Preview + Production + local
 NEXT_PUBLIC_VAPID_PUBLIC_KEY=   # npx web-push generate-vapid-keys
 VAPID_PRIVATE_KEY=              # nunca commitear
 VAPID_SUBJECT=https://rocha-cotizador.vercel.app
 ```
 
-En Vercel: **Production** → Neon `main` (pooled) + secrets prod. **Preview ≡ Development** → Neon `development` (pooled) + mismos `AUTH_*`. Local `.env` (gitignored): Neon `development` **direct** + `AUTH_URL=http://localhost:3000` + `SEED_TARGET=development`.
+En Vercel: **Production** → Neon `main` (pooled) + secrets prod. **Preview ≡ Development** → Neon `development` (pooled) + mismos `AUTH_*`. Local `.env` (gitignored): Neon `development` **direct** + `AUTH_URL=http://localhost:3000` + `SEED_TARGET=development`. Demo (`rocha-cotizador-dev`) must set its own `AUTH_URL` so passkey RP ID matches that hostname.
 
 ### Web Push (notificaciones admin)
 

@@ -22,6 +22,8 @@ import {
   effectiveUnitPrice,
   useQuoteDraftStore,
 } from "@/stores/quote-draft-store";
+import { useModalDraftStore } from "@/stores/modal-draft-store";
+import { useCustomerQuotePreloadStore } from "@/stores/customer-quote-preload-store";
 import {
   ProductPicker,
   type CatalogSearchProduct,
@@ -43,6 +45,7 @@ import {
   ArNumberInput,
   ArNumberValueInput,
 } from "@/components/ui/ar-number-input";
+import { playUiSoftSound } from "@/lib/ui-soft-sound";
 
 /** Keep in sync with `.quote-panel-enter` duration in globals.css */
 const QUOTE_PANEL_ENTER_MS = 200;
@@ -61,15 +64,12 @@ type QuoteBuilderProps = {
    * panel exit as “Cambiar cliente”, then clears customer + focuses search.
    */
   onConfirmCreateNew?: () => void;
-  /** Argentina wall hour (0–23) for delivery min date and copy. */
-  orderCutoffHourAr: number;
 };
 
 export function QuoteBuilder({
   customerId,
   exiting = false,
   onConfirmCreateNew,
-  orderCutoffHourAr,
 }: QuoteBuilderProps) {
   const router = useRouter();
   const lines = useQuoteDraftStore((s) => s.lines);
@@ -104,16 +104,38 @@ export function QuoteBuilder({
   const [selected, setSelected] = useState<CatalogSearchProduct | null>(null);
   const [qty, setLocalQty] = useState("1");
   const [orderByUnit, setLocalOrderByUnit] = useState(false);
-  const [notes, setNotes] = useState("");
-  const [minDeliveryDate] = useState(() =>
-    earliestDeliveryDateYmd(undefined, orderCutoffHourAr),
-  );
-  const [deliveryDate, setDeliveryDate] = useState(() =>
-    earliestDeliveryDateYmd(undefined, orderCutoffHourAr),
-  );
+  const [minDeliveryDate] = useState(() => earliestDeliveryDateYmd());
+  // Admin AI preload: parent remounts QuoteBuilder when preloadToken bumps.
+  const [notes, setNotes] = useState(() => {
+    if (!customerId) {
+      return useCustomerQuotePreloadStore.getState().notes ?? "";
+    }
+    return useModalDraftStore.getState().adminNewQuote.preloadNotes ?? "";
+  });
+  const [deliveryDate, setDeliveryDate] = useState(() => {
+    const min = earliestDeliveryDateYmd();
+    const raw =
+      (customerId
+        ? useModalDraftStore.getState().adminNewQuote.preloadDeliveryDate
+        : useCustomerQuotePreloadStore.getState().deliveryDate
+      )?.trim() ?? "";
+    const ymd = raw.slice(0, 10);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+      return ymd < min ? min : ymd;
+    }
+    return min;
+  });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const suggestedProductIds = useModalDraftStore(
+    (s) => s.adminNewQuote.suggestedProductIds,
+  );
+  const suggestedSet = useMemo(
+    () => new Set(suggestedProductIds),
+    [suggestedProductIds],
+  );
 
   // Admin: after customer select + panel enter. Cotizar: product field is main entry.
   // Skip while exiting so “Cambiar cliente” / confirm-new keep customer search focus.
@@ -218,6 +240,7 @@ export function QuoteBuilder({
       return;
     }
     const data = await res.json();
+    playUiSoftSound("cash");
 
     if (typeof data.whatsappUrl === "string" && data.whatsappUrl) {
       window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
@@ -231,7 +254,7 @@ export function QuoteBuilder({
 
     clear();
     setNotes("");
-    setDeliveryDate(earliestDeliveryDateYmd(undefined, orderCutoffHourAr));
+    setDeliveryDate(earliestDeliveryDateYmd());
 
     if (action === "new") {
       // Customer self-serve: fresh cotizar. Admin without callback: focus query.
@@ -402,6 +425,10 @@ export function QuoteBuilder({
                       l.orderByUnit
                         ? "border-t border-amber-200 bg-amber-50"
                         : "border-t border-neutral-100",
+                      // One hairline only (no ring) — tinted divider on mint, no white peek.
+                      customerId &&
+                        suggestedSet.has(l.productId) &&
+                        "border-t border-[color-mix(in_srgb,var(--brand-primary)_22%,var(--brand-primary-soft))] bg-[var(--brand-primary-soft)]",
                     )}
                   >
                     <td className="px-3 py-2 font-mono text-xs">{l.code}</td>
@@ -521,7 +548,7 @@ export function QuoteBuilder({
           onClick={() => {
             clear();
             setNotes("");
-            setDeliveryDate(earliestDeliveryDateYmd(undefined, orderCutoffHourAr));
+            setDeliveryDate(earliestDeliveryDateYmd());
           }}
           disabled={!lines.length && !notes.trim()}
         >

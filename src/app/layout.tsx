@@ -4,7 +4,10 @@ import { AppHeader } from "@/components/app-header";
 import { CustomerLayoutFrame } from "@/components/customer/customer-layout-frame";
 import type { CustomerLayoutFrameUser } from "@/components/customer/customer-layout-frame";
 import { Providers } from "@/components/providers";
+import { RochiAssistantHost } from "@/components/rochi/rochi-assistant-host";
 import { adminThemeBlockingScript } from "@/lib/admin-theme";
+import { normalizeCustomerModules } from "@/lib/customer-modules-normalize";
+import { isRochiCustomerEnabled } from "@/lib/rochi/flag";
 import { getOptionalSession } from "@/lib/session";
 import { isAdminPanelRole } from "@/lib/staff-permissions";
 import "./globals.css";
@@ -75,6 +78,15 @@ export default async function RootLayout({
               {children}
             </CustomerLayoutFrame>
           </main>
+          {customerFrameUser ? (
+            <RochiAssistantHost
+              enabled={isRochiCustomerEnabled()}
+              variant="customer"
+              customerModules={normalizeCustomerModules(
+                customerFrameUser.modules.map(String),
+              )}
+            />
+          ) : null}
         </Providers>
       </body>
     </html>

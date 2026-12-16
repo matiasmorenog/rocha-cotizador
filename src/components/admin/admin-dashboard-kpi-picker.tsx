@@ -40,6 +40,7 @@ export function AdminDashboardKpiPicker({
   const { present, exiting, animKey } = useExitPresence(
     open,
     QUOTE_PICKER_FLOAT_MS,
+    { sound: "micro" },
   );
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -65,7 +66,11 @@ export function AdminDashboardKpiPicker({
   }, [open]);
 
   return (
-    <div ref={rootRef} className={cn("relative shrink-0", className)}>
+    <div
+      ref={rootRef}
+      className={cn("relative shrink-0", className)}
+      data-rochi-target="dashboard-kpis"
+    >
       <Button
         type="button"
         variant="outline"

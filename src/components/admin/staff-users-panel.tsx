@@ -61,26 +61,30 @@ export function StaffUsersPanel({
     [users, sort],
   );
   const showForm = Boolean(editing) || creating;
-  const { present, exiting, animKey } = useExitPresence(showForm, 250);
+  const { present, exiting, animKey } = useExitPresence(showForm, 250, {
+    sound: "form",
+  });
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-neutral-600">
           Alta de administradores del equipo. El acceso de stock de sucursales es
           por cliente (módulos), no por usuario staff.
         </p>
         {!showForm ? (
-          <Button
-            type="button"
-            onClick={() => {
-              setCreating(true);
-              setEditingId(null);
-            }}
-          >
-            <UserCog className="mr-1.5 h-4 w-4" aria-hidden />
-            Nuevo usuario
-          </Button>
+          <span data-rochi-target="users-create" className="inline-flex">
+            <Button
+              type="button"
+              onClick={() => {
+                setCreating(true);
+                setEditingId(null);
+              }}
+            >
+              <UserCog className="mr-1.5 h-4 w-4" aria-hidden />
+              Nuevo usuario
+            </Button>
+          </span>
         ) : null}
       </div>
 

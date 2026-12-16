@@ -140,7 +140,9 @@ export function DateRangePicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const defaultSeededRef = useRef(false);
   const panelId = useId();
-  const { present, exiting, animKey } = useExitPresence(open);
+  const { present, exiting, animKey } = useExitPresence(open, undefined, {
+    sound: "micro",
+  });
 
   const anchor = partsFromYmd(draftTo || draftFrom || defaultFilterDateRange().to);
   const fallback = anchor ?? {

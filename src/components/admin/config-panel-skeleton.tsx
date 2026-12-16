@@ -3,7 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { parseConfigTab } from "@/lib/admin-config-tabs";
 import {
-  SkeletonAdminConfigCotizacionesPanel,
+  SkeletonAdminConfigAppPanel,
   SkeletonAdminConfigCuentaPanel,
   SkeletonAdminConfigNotificacionesPanel,
   SkeletonAdminConfigServicioPanel,
@@ -15,12 +15,12 @@ export function ConfigPanelSkeleton() {
   const tab = parseConfigTab(searchParams.get("tab") ?? undefined);
 
   switch (tab) {
-    case "cotizaciones":
-      return <SkeletonAdminConfigCotizacionesPanel />;
     case "notificaciones":
       return <SkeletonAdminConfigNotificacionesPanel />;
     case "servicio":
       return <SkeletonAdminConfigServicioPanel />;
+    case "app":
+      return <SkeletonAdminConfigAppPanel />;
     default:
       return <SkeletonAdminConfigCuentaPanel />;
   }

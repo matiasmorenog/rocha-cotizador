@@ -604,15 +604,17 @@ export function ProductAdminTable({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar código, nombre o tipo…"
-          aria-label="Buscar productos"
-          className="min-w-0 flex-1"
-        />
-        <div className="flex shrink-0 items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3">
+        <div data-rochi-target="products-search" className="min-w-0 flex-1">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar código, nombre o tipo…"
+            aria-label="Buscar productos"
+            className="w-full"
+          />
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
           <TableColumnPicker
             columns={toggleableColumns}
             isVisible={isVisible}
@@ -620,14 +622,16 @@ export function ProductAdminTable({
             onShowAll={showAllColumns}
             hiddenCount={hiddenCount}
           />
-          <AdminDraftTrigger
-            onClick={toggleCreating}
-            pending={createDraft.pending}
-            itemCount={createDraft.itemCount}
-            idleLabel="Nuevo producto"
-            pendingLabel="Continuar producto"
-            icon={PackagePlus}
-          />
+          <span data-rochi-target="products-create" className="inline-flex">
+            <AdminDraftTrigger
+              onClick={toggleCreating}
+              pending={createDraft.pending}
+              itemCount={createDraft.itemCount}
+              idleLabel="Nuevo producto"
+              pendingLabel="Continuar producto"
+              icon={PackagePlus}
+            />
+          </span>
         </div>
       </div>
       <div ref={tableHeightLockRef}>

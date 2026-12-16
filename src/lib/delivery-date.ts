@@ -1,43 +1,26 @@
 /**
  * Order delivery / fulfillment date helpers (America/Argentina/Buenos_Aires).
  *
- * When order-cutoff enforcement is enabled (`isOrderCutoffEnforced()`):
- * - before cutoff → earliest delivery = tomorrow
- * - at/after cutoff → earliest delivery = day after tomorrow
- *
- * When paused (current): earliest = today (AR calendar). Never past days.
+ * Earliest allowed delivery = today (Argentina calendar). Never past days.
  * Customers may pick any date >= earliest.
  */
 
-import { ARGENTINA_TZ, ORDER_CUTOFF_HOUR_AR } from "@/lib/argentina-time";
-import { isOrderCutoffEnforced } from "@/lib/order-cutoff";
-
-export { ORDER_CUTOFF_HOUR_AR };
+import { ARGENTINA_TZ } from "@/lib/argentina-time";
 
 const YMD_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function argentinaCalendarParts(now: Date): {
-  ymd: string;
-  hour: number;
-} {
+function argentinaCalendarYmd(now: Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: ARGENTINA_TZ,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-    hour: "2-digit",
-    hour12: false,
   }).formatToParts(now);
 
   const get = (type: Intl.DateTimeFormatPartTypes) =>
     parts.find((p) => p.type === type)?.value ?? "";
 
-  const hourRaw = get("hour");
-  const hour = Number(hourRaw === "24" ? "0" : hourRaw);
-  return {
-    ymd: `${get("year")}-${get("month")}-${get("day")}`,
-    hour: Number.isFinite(hour) ? hour : 0,
-  };
+  return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
 /** Add calendar days to a `YYYY-MM-DD` string (UTC date arithmetic). */
@@ -53,18 +36,10 @@ export function addCalendarDaysYmd(ymd: string, days: number): string {
 
 /**
  * Earliest allowed delivery date as `YYYY-MM-DD` (Argentina calendar).
- * Cutoff enforced → +1 / +2 days; paused → today (offset 0).
+ * Same-day delivery allowed; never past days.
  */
-export function earliestDeliveryDateYmd(
-  now = new Date(),
-  cutoffHour = ORDER_CUTOFF_HOUR_AR,
-): string {
-  const { ymd, hour } = argentinaCalendarParts(now);
-  if (!isOrderCutoffEnforced()) {
-    return ymd;
-  }
-  const offset = hour < cutoffHour ? 1 : 2;
-  return addCalendarDaysYmd(ymd, offset);
+export function earliestDeliveryDateYmd(now = new Date()): string {
+  return argentinaCalendarYmd(now);
 }
 
 /** Parse `YYYY-MM-DD` → UTC midnight `Date` for Prisma `@db.Date`. Invalid → null. */
@@ -144,14 +119,13 @@ export function resolveDeliveryDate(quote: {
 export function validateDeliveryDateYmd(
   value: string,
   now = new Date(),
-  cutoffHour = ORDER_CUTOFF_HOUR_AR,
 ): { ok: true; date: Date; ymd: string } | { ok: false; error: string } {
   const date = parseDateOnlyYmd(value);
   if (!date) {
     return { ok: false, error: "Fecha de entrega inválida" };
   }
   const ymd = formatDateOnlyYmd(date);
-  const min = earliestDeliveryDateYmd(now, cutoffHour);
+  const min = earliestDeliveryDateYmd(now);
   if (ymd < min) {
     return {
       ok: false,

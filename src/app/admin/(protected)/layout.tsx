@@ -4,7 +4,10 @@ import { AdminNav } from "@/components/admin/admin-nav";
 import { AdminPageSafe } from "@/components/admin/admin-page-safe";
 import { AdminPushSafe } from "@/components/admin/admin-push-safe";
 import { AdminDraftModalsHost } from "@/components/admin/admin-draft-modals-host";
-import { getOrderCutoffHourAr } from "@/lib/business-settings";
+import { AdminShellGate } from "@/components/admin/admin-shell-gate";
+import { isQuoteFromTextEnabled } from "@/lib/quote-from-text/flag";
+import { isRochiEnabled } from "@/lib/rochi/flag";
+import { RochiAssistantHost } from "@/components/rochi/rochi-assistant-host";
 import type { StaffPermission } from "@/lib/staff-permissions";
 
 export default async function AdminLayout({
@@ -14,7 +17,8 @@ export default async function AdminLayout({
 }) {
   const session = await requireStaffSession();
   const permissions = (session.user.permissions ?? []) as StaffPermission[];
-  const orderCutoffHourAr = await getOrderCutoffHourAr();
+  const quoteFromTextEnabled = isQuoteFromTextEnabled();
+  const rochiEnabled = isRochiEnabled();
 
   return (
     <>
@@ -23,19 +27,24 @@ export default async function AdminLayout({
       {/* Outside AdminPageSafe / RouteViewEnter — open modal cards survive nav. */}
       <AdminDraftModalsHost
         permissions={permissions}
-        orderCutoffHourAr={orderCutoffHourAr}
+        quoteFromTextEnabled={quoteFromTextEnabled}
       />
-      <div className="admin-shell">
-        <AdminNav
-          permissions={permissions}
-          userName={session.user.name}
-          userEmail={session.user.email}
-          isSuperuser={Boolean(session.user.isSuperuser)}
-        />
-        <div className="min-w-0 flex-1">
-          <AdminPageSafe>{children}</AdminPageSafe>
-        </div>
-      </div>
+      <AdminShellGate
+        nav={
+          <AdminNav
+            permissions={permissions}
+            userName={session.user.name}
+            userEmail={session.user.email}
+            isSuperuser={Boolean(session.user.isSuperuser)}
+          />
+        }
+      >
+        <AdminPageSafe>{children}</AdminPageSafe>
+      </AdminShellGate>
+      <RochiAssistantHost
+        enabled={rochiEnabled}
+        quoteFromTextEnabled={quoteFromTextEnabled}
+      />
     </>
   );
 }

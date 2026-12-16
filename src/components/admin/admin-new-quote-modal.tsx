@@ -17,11 +17,11 @@ import { useModalDraftStore } from "@/stores/modal-draft-store";
 const TITLE_ID = "admin-new-quote-title";
 
 export function AdminNewQuoteModal({
-  orderCutoffHourAr,
+  quoteFromTextEnabled = false,
   /** Hide shell on deep-link page — form renders inline there. */
   suppressShell = false,
 }: {
-  orderCutoffHourAr: number;
+  quoteFromTextEnabled?: boolean;
   suppressShell?: boolean;
 }) {
   const open = useModalDraftStore((s) => s.adminNewQuote.open);
@@ -47,7 +47,7 @@ export function AdminNewQuoteModal({
     open: modalOpen,
     setOpen: setSessionOpen,
     minimize,
-    endSession,
+    discardSession,
     showShell,
     showChip,
     exiting,
@@ -64,7 +64,7 @@ export function AdminNewQuoteModal({
   function discardDraft() {
     clearLines();
     clearAdminNewQuote();
-    endSession();
+    discardSession();
   }
 
   const chipSubtitle = customer
@@ -96,7 +96,10 @@ export function AdminNewQuoteModal({
         icon: ClipboardPlus,
       }}
     >
-      <div className="flex max-h-[min(90vh,56rem)] flex-col">
+      <div
+        data-rochi-target="new-quote"
+        className="flex max-h-[min(90vh,56rem)] flex-col"
+      >
         <AdminDraftModalHeader
           titleId={TITLE_ID}
           title="Nueva cotización"
@@ -106,7 +109,9 @@ export function AdminNewQuoteModal({
           <Suspense
             fallback={<p className="text-sm text-neutral-500">Cargando…</p>}
           >
-            <AdminNewQuoteForm orderCutoffHourAr={orderCutoffHourAr} />
+            <AdminNewQuoteForm
+              quoteFromTextEnabled={quoteFromTextEnabled}
+            />
           </Suspense>
           {sessionActive ? (
             <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-200 pt-3">
@@ -134,14 +139,16 @@ export function AdminNewQuoteTrigger({
   onClick: () => void;
 }) {
   return (
-    <AdminDraftTrigger
-      onClick={onClick}
-      pending={pending}
-      itemCount={itemCount}
-      idleLabel="Nueva cotización"
-      pendingLabel="Continuar cotización"
-      icon={ClipboardPlus}
-    />
+    <span data-rochi-target="new-quote" className="inline-flex">
+      <AdminDraftTrigger
+        onClick={onClick}
+        pending={pending}
+        itemCount={itemCount}
+        idleLabel="Nueva cotización"
+        pendingLabel="Continuar cotización"
+        icon={ClipboardPlus}
+      />
+    </span>
   );
 }
 

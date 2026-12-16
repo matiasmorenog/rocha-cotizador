@@ -5,6 +5,7 @@ import { PinChangeHint } from "@/components/account/pin-change-hint";
 import { PwaInstallTip } from "@/components/pwa/pwa-install-tip";
 import { AdminMenuButton } from "@/components/admin/admin-menu-button";
 import { AdminThemeToggle } from "@/components/admin/admin-theme-toggle";
+import { UiSoftSoundToggle } from "@/components/admin/ui-soft-sound-toggle";
 import { CustomerMenuButton } from "@/components/customer/customer-menu-button";
 import { HeaderProgressLine } from "@/components/header-progress-line";
 import { FOCUS_BRAND_OUTLINE } from "@/lib/focus-styles";
@@ -57,7 +58,10 @@ export async function AppHeader() {
                 </form>
               ) : (
                 <div className="flex items-center gap-4">
-                  <AdminThemeToggle />
+                  <div className="flex items-center gap-1">
+                    <AdminThemeToggle />
+                    <UiSoftSoundToggle />
+                  </div>
                   <span
                     className="h-5 w-px shrink-0 bg-neutral-300/70"
                     aria-hidden

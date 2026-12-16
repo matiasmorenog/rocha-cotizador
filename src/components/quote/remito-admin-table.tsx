@@ -43,6 +43,7 @@ export function RemitoAdminTable({ quoteId, lines, canDeleteLine }: Props) {
   const { present: showEditChrome, exiting: editExiting } = useExitPresence(
     editMode,
     SEARCH_TABLE_RESIZE_MS,
+    { sound: "form" },
   );
   /** Layout “open” — false as soon as exit starts so FLIP collapses actions. */
   const editLayoutOpen = showEditChrome && !editExiting;

@@ -65,6 +65,7 @@ export function ImportFeedbackReveal<T>({
   const { present, exiting, animKey } = useExitPresence(
     show,
     IMPORT_FEEDBACK_EXIT_MS,
+    { sound: "micro" },
   );
   const [snap, setSnap] = useState<T | null>(value);
   if (value != null && !Object.is(value, snap)) {
