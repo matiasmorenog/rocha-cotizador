@@ -268,7 +268,7 @@ export function RochiChatPanel({
           <h2 id="rochi-chat-title" className="rochi-chat-title text-sm font-semibold">
             Rochi
           </h2>
-          <p className="rochi-chat-subtitle text-[11px]">
+          <p className="rochi-chat-subtitle text-xs">
             {isCustomer ? "Tu asistente" : "Asistente del admin"}
           </p>
         </div>
