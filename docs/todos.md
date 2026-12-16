@@ -6,6 +6,7 @@
 - [x] Ajustar precios por cantidad o kg (precios 0 al pedir por cantidad)
 - [x] Vercel Preview ≡ Development: **todas** las env vars (incl. `DATABASE_URL` → Neon `development` pooler, `AUTH_*`); Production aislado (`main`)
 - [x] Local `.env`: Neon `development` (direct) + `SEED_TARGET=development` — **no** seed contra prod
+- [ ] **Después del release de dic-2026:** quitar `BusinessSettings.orderCutoffHourAr` del schema y dropear la columna en Neon `main` + `development` (quedó solo para que el build anterior de prod no se rompa durante el deploy; sin uso desde #186).
 - [ ] **Go-live:** passwords seed (admin + PINs clientes) se quedan como están hasta que el admin real diga que go-live está listo. Rotar **recién al último momento** antes del uso real en producción — no cambiar seed ni rotar nada ahora.
 
 ## IA / Rochi
